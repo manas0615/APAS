@@ -1,0 +1,1 @@
+"""APAS — App root package."""
