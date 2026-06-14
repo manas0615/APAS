@@ -27,7 +27,10 @@ engine_kwargs = {
 }
 
 if "neon.tech" in settings.DATABASE_URL:
-    engine_kwargs["connect_args"] = {"prepared_statement_cache_size": 0}
+    engine_kwargs["connect_args"] = {
+        "prepared_statement_cache_size": 0,
+        "ssl": "require"
+    }
 
 engine = create_async_engine(
     settings.DATABASE_URL,

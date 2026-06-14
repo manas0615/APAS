@@ -108,6 +108,13 @@ class Settings(BaseSettings):
         elif v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
             v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
             
+        # Asyncpg does not support sslmode in the URL query string
+        if "?sslmode=" in v:
+            v = v.split("?sslmode=")[0]
+        elif "&sslmode=" in v:
+            # Very rare but handle just in case there are other query params
+            v = v.replace("&sslmode=require", "").replace("&sslmode=prefer", "")
+            
         return v
 
 
