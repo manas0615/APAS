@@ -32,20 +32,20 @@ export function ManageSubjectsModal({ isOpen, onClose, faculty }: ManageSubjects
   
   // The API returns the subjects directly in the assigned array, or via a relationship.
   // Assuming it returns an array of SubjectResponse objects based on the backend architecture.
-  const assignedSubjectIds = assignedSubjectsRaw.map((s: any) => s.id);
+  const assignedSubjectIds = assignedSubjectsRaw.map((s: any) => s.subject_id);
 
   const availableItems: DualListItem[] = allSubjects
     .filter((s: any) => !assignedSubjectIds.includes(s.id))
     .map((s: any) => ({
       id: s.id,
       label: s.subject_name || s.name,
-      description: `${s.subject_code || s.code} - ${s.department_name || ''}`,
+      description: `${s.subject_code || s.code}`,
     }));
 
   const assignedItems: DualListItem[] = assignedSubjectsRaw.map((s: any) => ({
-    id: s.id,
-    label: s.subject_name || s.name,
-    description: `${s.subject_code || s.code} - ${s.department_name || ''}`,
+    id: s.subject_id,
+    label: s.subject?.subject_name || s.subject?.name || 'Unknown Subject',
+    description: `${s.subject?.subject_code || s.subject?.code || ''}`,
   }));
 
   // Mutations
