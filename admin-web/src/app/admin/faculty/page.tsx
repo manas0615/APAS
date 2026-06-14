@@ -247,6 +247,7 @@ export default function FacultyPage() {
               <KeyRound className="h-4 w-4 mr-2" />
               Reset {Object.keys(rowSelection).filter(k => rowSelection[k]).length} Passwords
             </Button>
+          )}
           {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
             <Button variant="destructive" onClick={() => setIsBulkDeleteOpen(true)}>
               <Trash2 className="h-4 w-4 mr-2" />
