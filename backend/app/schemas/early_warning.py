@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, Dict, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 class EarlyWarningAlertBase(BaseModel):
     alert_type: str = Field(..., description="DEFAULTER, CONSECUTIVE_ABSENCE, SHARP_DECLINE, CHRONIC_FRAUD")
@@ -16,10 +16,11 @@ class EarlyWarningAlertResponse(EarlyWarningAlertBase):
     resolved_at: Optional[datetime] = None
     resolved_by: Optional[uuid.UUID] = None
     created_at: datetime
-    updated_at: datetime
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AlertResolveRequest(BaseModel):
     admin_id: uuid.UUID
+
+class AlertStatusUpdateRequest(BaseModel):
+    status: str
+    notes: Optional[str] = None

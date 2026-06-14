@@ -1,0 +1,212 @@
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { FormModal } from '@/components/shared/FormModal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Copy, CheckCircle2, Download, Printer } from 'lucide-react';
+import { printCredentialSlip } from '@/utils/printCredentialSlip';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminService } from '@/services/adminService';
+import { toast } from 'sonner';
+
+const createFacultySchema = z.object({
+  faculty_code: z.string().min(1, 'Faculty code is required'),
+  full_name: z.string().min(1, 'Full name is required'),
+  email: z.string().email('Invalid email').optional().or(z.literal('')),
+  department_id: z.string().min(1, 'Department is required').uuid('Invalid department'),
+});
+
+type CreateFacultyFormData = z.infer<typeof createFacultySchema>;
+
+interface CreateFacultyModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  departments: any[];
+}
+
+export function CreateFacultyModal({ isOpen, onClose, departments }: CreateFacultyModalProps) {
+  const queryClient = useQueryClient();
+  const [showPassword, setShowPassword] = useState(false);
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, setValue, watch } = useForm<CreateFacultyFormData>({
+    resolver: zodResolver(createFacultySchema),
+    defaultValues: {
+      faculty_code: '',
+      full_name: '',
+      email: '',
+      department_id: '',
+    }
+  });
+
+  const [createdSlipData, setCreatedSlipData] = useState<{
+    name: string;
+    facultyCode: string;
+    temporaryPassword: string;
+  } | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: (data: any) => adminService.createFaculty(data),
+    onSuccess: (data: any, variables: any) => {
+      toast.success('Faculty created successfully');
+      queryClient.invalidateQueries({ queryKey: ['faculty'] });
+      setCreatedSlipData({
+        name: variables.full_name,
+        facultyCode: variables.faculty_code,
+        temporaryPassword: data.temporary_password,
+      });
+    },
+    onError: (error: any) => {
+      const detail = error.response?.data?.detail;
+      toast.error(typeof detail === 'string' ? detail : (Array.isArray(detail) ? detail[0]?.msg : 'Failed to create faculty'));
+    }
+  });
+
+  const onSubmit = (data: CreateFacultyFormData) => {
+    const payload = {
+      ...data,
+      email: data.email || null,
+      department_id: data.department_id || null,
+    };
+    mutation.mutate(payload);
+  };
+
+  const formView = (
+    <FormModal isOpen={isOpen} onClose={onClose} title="Create Faculty">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="faculty_code">Faculty Code <span className="text-red-500">*</span></Label>
+            <Input id="faculty_code" {...register('faculty_code')} />
+            {errors.faculty_code && <span className="text-sm text-red-500">{errors.faculty_code.message}</span>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="full_name">Full Name <span className="text-red-500">*</span></Label>
+            <Input id="full_name" {...register('full_name')} />
+            {errors.full_name && <span className="text-sm text-red-500">{errors.full_name.message}</span>}
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" {...register('email')} />
+            {errors.email && <span className="text-sm text-red-500">{errors.email.message}</span>}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Department</Label>
+          <Select value={watch('department_id')} onValueChange={(val: string | null) => val && setValue('department_id', val)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select department">
+                  {watch('department_id') ? departments.find((d: any) => d.id === watch('department_id'))?.name : undefined}
+                </SelectValue>
+              </SelectTrigger>
+            <SelectContent>
+              {departments.map((d: any) => (
+                <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {errors.department_id && <span className="text-sm text-red-500">{errors.department_id.message}</span>}
+        </div>
+
+        <div className="flex justify-end pt-4">
+          <Button type="button" variant="outline" className="mr-2" onClick={onClose} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating...' : 'Create Faculty'}
+          </Button>
+        </div>
+      </form>
+    </FormModal>
+  );
+
+  const successView = (
+    <FormModal isOpen={isOpen} onClose={() => {
+      setCreatedSlipData(null);
+      reset();
+      onClose();
+    }} title="Faculty Created">
+      <div className="flex flex-col items-center justify-center space-y-6 py-4">
+        <CheckCircle2 className="w-16 h-16 text-emerald-500" />
+        <div className="text-center">
+          <h3 className="text-xl font-semibold">Success!</h3>
+          <p className="text-sm text-muted-foreground mt-2">
+            The faculty account has been created. Here is their temporary password.
+          </p>
+        </div>
+        <div className="flex items-center space-x-2 bg-slate-100 p-3 rounded-md w-full">
+          <code className="flex-1 text-center text-lg font-mono tracking-wider">{createdSlipData?.temporaryPassword}</code>
+          <Button variant="ghost" size="sm" onClick={() => {
+            navigator.clipboard.writeText(createdSlipData?.temporaryPassword || '');
+            toast.success('Password copied to clipboard');
+          }}>
+            <Copy className="w-4 h-4" />
+          </Button>
+        </div>
+        <div className="flex w-full gap-2 mt-4">
+          <Button 
+            className="flex-1" 
+            variant="outline"
+            onClick={() => {
+              if (createdSlipData) {
+                printCredentialSlip({
+                  name: createdSlipData.name,
+                  role: 'Faculty',
+                  identifierLabel: 'Faculty Code',
+                  identifier: createdSlipData.facultyCode,
+                  temporaryPassword: createdSlipData.temporaryPassword
+                });
+                toast.success('Credential slip printed');
+              }
+            }}
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Print Slip
+          </Button>
+          <Button 
+            className="flex-1 bg-blue-600 hover:bg-blue-700" 
+            onClick={() => {
+              if (createdSlipData) {
+                printCredentialSlip({
+                  name: createdSlipData.name,
+                  role: 'Faculty',
+                  identifierLabel: 'Faculty Code',
+                  identifier: createdSlipData.facultyCode,
+                  temporaryPassword: createdSlipData.temporaryPassword
+                });
+                toast.success('Credential slip downloaded');
+              }
+            }}
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Download PDF
+          </Button>
+        </div>
+        <p className="text-xs text-amber-600 font-medium text-center bg-amber-50 p-2 rounded w-full">
+          Please copy or download this password now. It will not be shown again.
+        </p>
+        <Button className="w-full" variant="secondary" onClick={() => {
+          setCreatedSlipData(null);
+          reset();
+          onClose();
+        }}>
+          Close
+        </Button>
+      </div>
+    </FormModal>
+  );
+
+  return createdSlipData ? successView : formView;
+}

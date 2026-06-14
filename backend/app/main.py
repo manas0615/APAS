@@ -22,6 +22,7 @@ from app.core.logging import get_logger, setup_logging
 from app.db.engine import engine
 from app.middleware.cors import add_cors_middleware
 from app.middleware.request_logging import RequestLoggingMiddleware
+from app.middleware.security import SecurityMiddleware
 from app.core.rate_limit import setup_rate_limiting
 
 # ── Initialize logging first ──────────────────────────
@@ -29,6 +30,16 @@ setup_logging()
 logger = get_logger("apas.main")
 settings = get_settings()
 
+if settings.SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        enable_tracing=True,
+        traces_sample_rate=1.0,
+        environment=settings.ENVIRONMENT,
+        integrations=[FastApiIntegration()]
+    )
 
 # ── Lifecycle hooks ────────────────────────────────────
 @asynccontextmanager
@@ -63,7 +74,14 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error(f"Failed to reconcile active sessions on startup: {e}")
 
+    # ── Start Scheduler ──────────────────────────────────────
+    from app.services.scheduler.scheduler import setup_scheduler, shutdown_scheduler
+    setup_scheduler()
+
     yield
+    # Shutdown
+    shutdown_scheduler()
+    
     # Shutdown: dispose of the async engine connection pool
     await engine.dispose()
     logger.info("APAS backend shutdown complete")
@@ -94,6 +112,7 @@ async def apas_exception_handler(request: Request, exc: APASException):
 
 # ── Middleware (order matters — outermost first) ───────
 add_cors_middleware(app)
+app.add_middleware(SecurityMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 
 # ── Routers ────────────────────────────────────────────

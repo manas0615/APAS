@@ -10,7 +10,15 @@ from fastapi import HTTPException, status
 
 
 class APASException(HTTPException):
-    """Base exception for all APAS application errors."""
+    """
+    Base exception for all APAS application errors.
+    
+    Attributes:
+        status_code (int): The HTTP status code to return.
+        message (str): A human-readable error message for the client.
+        error_code (str): A standard string code (e.g., 'INVALID_CREDENTIALS').
+        details (dict | None): Optional structured metadata for logging or frontend context.
+    """
 
     def __init__(
         self,
@@ -32,10 +40,29 @@ class APASException(HTTPException):
         self.error_code = error_code
 
 
-# ── Authentication Exceptions ─────────────────────────
+# ══════════════════════════════════════════════════
+# BASE DOMAIN EXCEPTIONS
+# ══════════════════════════════════════════════════
 
-class InvalidCredentialsError(APASException):
-    """Raised when login credentials are incorrect."""
+class AuthenticationError(APASException):
+    """Base class for all authentication-related failures (HTTP 401)."""
+
+class AuthorizationError(APASException):
+    """Base class for all authorization-related failures (HTTP 403)."""
+
+class ResourceError(APASException):
+    """Base class for resource-related failures (HTTP 404/409)."""
+
+class AttendanceError(APASException):
+    """Base class for attendance domain specific failures."""
+
+
+# ══════════════════════════════════════════════════
+# AUTHENTICATION EXCEPTIONS
+# ══════════════════════════════════════════════════
+
+class InvalidCredentialsError(AuthenticationError):
+    """Raised when login credentials (PRN/password) are incorrect."""
 
     def __init__(self, message: str = "Invalid credentials"):
         super().__init__(
@@ -45,8 +72,8 @@ class InvalidCredentialsError(APASException):
         )
 
 
-class TokenExpiredError(APASException):
-    """Raised when a JWT token has expired."""
+class TokenExpiredError(AuthenticationError):
+    """Raised when an active JWT token has passed its expiration time."""
 
     def __init__(self, message: str = "Token has expired"):
         super().__init__(
@@ -56,8 +83,8 @@ class TokenExpiredError(APASException):
         )
 
 
-class InvalidTokenError(APASException):
-    """Raised when a JWT token is malformed or invalid."""
+class InvalidTokenError(AuthenticationError):
+    """Raised when a JWT token is malformed, structurally invalid, or missing."""
 
     def __init__(self, message: str = "Invalid or malformed token"):
         super().__init__(
@@ -67,8 +94,12 @@ class InvalidTokenError(APASException):
         )
 
 
-class DeviceMismatchError(APASException):
-    """Raised when the device UUID does not match the registered device."""
+# ══════════════════════════════════════════════════
+# AUTHORIZATION EXCEPTIONS
+# ══════════════════════════════════════════════════
+
+class DeviceMismatchError(AuthorizationError):
+    """Raised when the requesting device UUID does not match the registered hardware UUID."""
 
     def __init__(
         self,
@@ -83,8 +114,8 @@ class DeviceMismatchError(APASException):
         )
 
 
-class AccountDisabledError(APASException):
-    """Raised when an inactive/disabled account attempts to authenticate."""
+class AccountDisabledError(AuthorizationError):
+    """Raised when an administratively disabled account attempts to authenticate."""
 
     def __init__(self, message: str = "Account is disabled"):
         super().__init__(
@@ -94,10 +125,19 @@ class AccountDisabledError(APASException):
         )
 
 
-# ── Authorization Exceptions ──────────────────────────
+class AccountLockedError(AuthorizationError):
+    """Raised when an account is temporarily locked due to excessive failed login attempts."""
 
-class InsufficientPermissionsError(APASException):
-    """Raised when a user lacks the required role for an endpoint."""
+    def __init__(self, message: str = "Account is temporarily locked. Please try again later."):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            message=message,
+            error_code="ACCOUNT_LOCKED",
+        )
+
+
+class InsufficientPermissionsError(AuthorizationError):
+    """Raised when an authenticated user lacks the required RBAC role for an endpoint."""
 
     def __init__(self, message: str = "Insufficient permissions"):
         super().__init__(
@@ -107,8 +147,24 @@ class InsufficientPermissionsError(APASException):
         )
 
 
-class UserNotFoundError(APASException):
-    """Raised when a user referenced by token does not exist in the DB."""
+class AcademicAuthorizationError(AuthorizationError):
+    """Raised when a student attempts to access a session outside their enrolled academic boundaries."""
+
+    def __init__(self, message: str = "You are not assigned to this class.", details: dict | None = None):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            message=message,
+            error_code="ACADEMIC_AUTHORIZATION_FAILURE",
+            details=details,
+        )
+
+
+# ══════════════════════════════════════════════════
+# RESOURCE EXCEPTIONS
+# ══════════════════════════════════════════════════
+
+class UserNotFoundError(ResourceError):
+    """Raised when a user referenced by a token or identifier does not exist in the database."""
 
     def __init__(self, message: str = "User not found"):
         super().__init__(
@@ -118,10 +174,8 @@ class UserNotFoundError(APASException):
         )
 
 
-# ── Resource Exceptions ───────────────────────────────
-
-class DuplicateResourceError(APASException):
-    """Raised when attempting to create a resource that already exists."""
+class DuplicateResourceError(ResourceError):
+    """Raised when attempting to create a system resource that already exists."""
 
     def __init__(self, message: str = "Resource already exists"):
         super().__init__(
@@ -131,8 +185,8 @@ class DuplicateResourceError(APASException):
         )
 
 
-class ResourceNotFoundError(APASException):
-    """Raised when a referenced resource does not exist."""
+class ResourceNotFoundError(ResourceError):
+    """Raised when a referenced generic resource does not exist."""
 
     def __init__(self, message: str = "Resource not found"):
         super().__init__(
@@ -142,10 +196,12 @@ class ResourceNotFoundError(APASException):
         )
 
 
-# ── Attendance Exceptions ─────────────────────────────
+# ══════════════════════════════════════════════════
+# ATTENDANCE EXCEPTIONS
+# ══════════════════════════════════════════════════
 
-class SessionNotFoundError(APASException):
-    """Raised when an attendance session does not exist."""
+class SessionNotFoundError(ResourceError):
+    """Raised when an attendance session lookup fails."""
 
     def __init__(self, message: str = "Attendance session not found"):
         super().__init__(
@@ -155,10 +211,10 @@ class SessionNotFoundError(APASException):
         )
 
 
-class SessionExpiredError(APASException):
-    """Raised when an attendance session is expired or inactive."""
+class SessionExpiredError(AttendanceError):
+    """Raised when attempting to mark attendance in an expired or administratively closed session."""
 
-    def __init__(self, message: str = "Attendance session is expired or inactive"):
+    def __init__(self, message: str = "This attendance session is no longer active."):
         super().__init__(
             status_code=status.HTTP_410_GONE,
             message=message,
@@ -166,8 +222,8 @@ class SessionExpiredError(APASException):
         )
 
 
-class AttendanceTokenExpiredError(APASException):
-    """Raised when an attendance token is invalid or expired."""
+class AttendanceTokenExpiredError(AttendanceError):
+    """Raised when a rotating BLE or QR attendance token is invalid or expired."""
 
     def __init__(self, message: str = "Attendance token is invalid or expired"):
         super().__init__(
@@ -177,8 +233,8 @@ class AttendanceTokenExpiredError(APASException):
         )
 
 
-class DuplicateAttendanceError(APASException):
-    """Raised when a student has already marked attendance for a session."""
+class DuplicateAttendanceError(AttendanceError):
+    """Raised when a student has already successfully marked attendance for the current session."""
 
     def __init__(self, message: str = "Attendance already marked for this session"):
         super().__init__(
@@ -188,60 +244,12 @@ class DuplicateAttendanceError(APASException):
         )
 
 
-class GeofenceViolationError(APASException):
-    """Raised when the student is outside the geofence radius."""
-
-    def __init__(self, message: str = "Outside attendance zone", details: dict | None = None):
-        super().__init__(
-            status_code=status.HTTP_403_FORBIDDEN,
-            message=message,
-            error_code="GEOFENCE_VIOLATION",
-            details=details,
-        )
-
-
-class InvalidAttendanceMethodError(APASException):
-    """Raised when the attendance method is not allowed for the session."""
+class InvalidAttendanceMethodError(AttendanceError):
+    """Raised when an attendance request uses a method (BLE/QR) that is disabled for the session."""
 
     def __init__(self, message: str = "Invalid attendance method"):
         super().__init__(
             status_code=status.HTTP_400_BAD_REQUEST,
             message=message,
             error_code="INVALID_ATTENDANCE_METHOD",
-        )
-
-
-class LowAccuracyError(APASException):
-    """Raised when GPS accuracy is too low."""
-
-    def __init__(self, message: str = "GPS accuracy is too low to verify location", details: dict | None = None):
-        super().__init__(
-            status_code=status.HTTP_403_FORBIDDEN,
-            message=message,
-            error_code="LOW_GPS_ACCURACY",
-            details=details,
-        )
-
-
-class MockLocationError(APASException):
-    """Raised when a mock location provider is detected."""
-
-    def __init__(self, message: str = "Mock location detected. Please disable mock locations.", details: dict | None = None):
-        super().__init__(
-            status_code=status.HTTP_403_FORBIDDEN,
-            message=message,
-            error_code="MOCK_LOCATION_DETECTED",
-            details=details,
-        )
-
-
-class LocationDataMissingError(APASException):
-    """Raised when location data is required but missing from the request."""
-
-    def __init__(self, message: str = "Location data is required for this attendance session.", details: dict | None = None):
-        super().__init__(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            message=message,
-            error_code="LOCATION_DATA_MISSING",
-            details=details,
         )

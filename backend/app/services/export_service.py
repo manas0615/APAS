@@ -7,8 +7,8 @@ Handles backend generation of CSV exports for institutional reporting.
 import csv
 import io
 from uuid import UUID
-from datetime import datetime, timezone
-from typing import List, Dict, Any
+from datetime import datetime, timezone, date
+from typing import List, Dict, Any, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,13 +24,13 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 class ExportService:
 
     @staticmethod
-    async def generate_faculty_students_csv(db: AsyncSession, faculty_id: UUID) -> str:
+    async def generate_faculty_students_csv(db: AsyncSession, faculty_id: UUID, start_date: Optional[date] = None, end_date: Optional[date] = None) -> str:
         """
         Generate a CSV string of aggregated student attendance for a faculty.
         """
         # We fetch all students without pagination for the export
         # Limit to 10000 for safety, assuming a faculty won't have more than 10k students.
-        data, _ = await AnalyticsService.get_faculty_student_stats(db, faculty_id, skip=0, limit=10000)
+        data, _ = await AnalyticsService.get_faculty_student_stats(db, faculty_id, skip=0, limit=10000, start_date=start_date, end_date=end_date)
 
         from app.services.governance_service import GovernanceService
         await GovernanceService.log_audit(
@@ -47,6 +47,7 @@ class ExportService:
 
         # Header
         writer.writerow([
+            "Roll No",
             "PRN",
             "Student Name",
             "Expected Sessions",
@@ -58,6 +59,7 @@ class ExportService:
 
         for row in data:
             writer.writerow([
+                row.get("roll_number", ""),
                 row["prn"],
                 row["full_name"],
                 row["expected_sessions"],
@@ -90,8 +92,8 @@ class ExportService:
         output = io.StringIO()
         writer = csv.writer(output)
 
-        # Header
         writer.writerow([
+            "Roll No",
             "PRN",
             "Student Name",
             "Status",
@@ -100,6 +102,7 @@ class ExportService:
 
         for record in data.get("students", []):
             writer.writerow([
+                record.get("roll_number", ""),
                 record.get("prn"),
                 record.get("student_name"),
                 record.get("status"),
@@ -146,44 +149,29 @@ class ExportService:
         writer.writerow(["Attendance %", f"{report.get('attendance_percentage', 0.0):.1f}%"])
         writer.writerow([])
 
-        # 2a. Location Intelligence
-        writer.writerow(["LOCATION INTELLIGENCE"])
-        writer.writerow(["Average Distance (m)", f"{report.get('average_distance_meters', 0.0):.1f}" if report.get('average_distance_meters') is not None else "N/A"])
-        writer.writerow(["Maximum Distance (m)", f"{report.get('maximum_distance_meters', 0.0):.1f}" if report.get('maximum_distance_meters') is not None else "N/A"])
-        writer.writerow(["Minimum Distance (m)", f"{report.get('minimum_distance_meters', 0.0):.1f}" if report.get('minimum_distance_meters') is not None else "N/A"])
-        writer.writerow(["Geofence Violations", report.get("geofence_violations", 0)])
-        writer.writerow(["Mock Location Attempts", report.get("mock_location_violations", 0)])
-        writer.writerow(["Low Accuracy Flags", report.get("low_accuracy_violations", 0)])
-        writer.writerow(["Location Data Missing", report.get("location_missing_attempts", 0)])
-        writer.writerow(["Device Mismatch", report.get("device_mismatch_attempts", 0)])
-        writer.writerow([])
-        
-        writer.writerow(["VALIDATION METRICS"])
-        writer.writerow(["Polygon Accepted", report.get("polygon_accepted_count", 0)])
-        writer.writerow(["Fallback Circle Accepted", report.get("fallback_circle_accepted_count", 0)])
-        writer.writerow(["Legacy Circle Accepted", report.get("legacy_circle_accepted_count", 0)])
-        writer.writerow([])
+
 
         # 3. Present Roster
         writer.writerow(["PRESENT ROSTER"])
-        writer.writerow(["PRN", "Student Name", "Status", "Method", "Validation Mode", "Timestamp"])
+        writer.writerow(["Roll No", "PRN", "Student Name", "Status", "Method", "Timestamp"])
         for p in present_students:
             marked_at_str = p.get('marked_at').strftime("%Y-%m-%d %H:%M:%S") if p.get('marked_at') else "N/A"
             writer.writerow([
+                p.get("roll_number", ""),
                 p.get("prn", ""),
                 p.get("student_name", ""),
                 p.get("status", ""),
                 p.get("method", ""),
-                p.get("validation_mode", "N/A"),
                 marked_at_str
             ])
         writer.writerow([])
 
         # 4. Absent Roster
         writer.writerow(["ABSENT ROSTER"])
-        writer.writerow(["PRN", "Student Name"])
+        writer.writerow(["Roll No", "PRN", "Student Name"])
         for a in absent_students:
             writer.writerow([
+                a.get("roll_number", ""),
                 a.get("prn", ""),
                 a.get("student_name", "")
             ])
@@ -192,19 +180,17 @@ class ExportService:
         # 5. Fraud Logs
         if fraud_logs:
             writer.writerow(["FRAUD ATTEMPTS"])
-            writer.writerow(["PRN", "Student Name", "Fraud Type", "Severity", "Timestamp", "Device Identifier", "Distance", "Accuracy", "Validation Mode"])
+            writer.writerow(["Roll No", "PRN", "Student Name", "Fraud Type", "Severity", "Timestamp", "Device Identifier"])
             for f in fraud_logs:
                 logged_at_str = f.get('logged_at').strftime("%Y-%m-%d %H:%M:%S") if f.get('logged_at') else "N/A"
                 writer.writerow([
+                    f.get("roll_number", ""),
                     f.get("prn", "Unknown"),
                     f.get("student_name", "Unknown"),
                     f.get("fraud_type", ""),
                     f.get("severity", ""),
                     logged_at_str,
-                    f.get("device_identifier", ""),
-                    f"{f.get('distance_meters', '')}m" if f.get('distance_meters') is not None else "",
-                    f"{f.get('accuracy_meters', '')}m" if f.get('accuracy_meters') is not None else "",
-                    f.get("validation_mode", "")
+                    f.get("device_identifier", "")
                 ])
 
         return output.getvalue()
@@ -294,95 +280,23 @@ class ExportService:
         elements.append(summary_table)
         elements.append(Spacer(1, 15))
 
-        # 3a. Location Intelligence Grid
-        loc_data = [
-            ["Avg Dist", "Min Dist", "Max Dist"],
-            [
-                f"{report.get('average_distance_meters', 0.0):.1f}m" if report.get('average_distance_meters') is not None else "N/A",
-                f"{report.get('minimum_distance_meters', 0.0):.1f}m" if report.get('minimum_distance_meters') is not None else "N/A",
-                f"{report.get('maximum_distance_meters', 0.0):.1f}m" if report.get('maximum_distance_meters') is not None else "N/A"
-            ]
-        ]
-        
-        loc_table = Table(loc_data, colWidths=[170, 170, 170])
-        loc_table.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#F2F2F7')),
-            ('TEXTCOLOR', (0,0), (-1,0), colors.black),
-            ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-            ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0,0), (-1,-1), 10),
-            ('BOTTOMPADDING', (0,0), (-1,0), 8),
-            ('TOPPADDING', (0,0), (-1,0), 8),
-            ('GRID', (0,0), (-1,-1), 0.5, colors.lightgrey),
-        ]))
-        elements.append(loc_table)
-        elements.append(Spacer(1, 15))
 
-        # 3b. Fraud Metrics Grid
-        fraud_metrics_data = [
-            ["Geofence", "Mock Loc", "Low Acc", "Loc Missing", "Dev Mismatch"],
-            [
-                str(report.get("geofence_violations", 0)),
-                str(report.get("mock_location_violations", 0)),
-                str(report.get("low_accuracy_violations", 0)),
-                str(report.get("location_missing_attempts", 0)),
-                str(report.get("device_mismatch_attempts", 0))
-            ]
-        ]
-        
-        fraud_metrics_table = Table(fraud_metrics_data, colWidths=[102, 102, 102, 102, 102])
-        fraud_metrics_table.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#FFCCCC')),
-            ('TEXTCOLOR', (0,0), (-1,0), colors.black),
-            ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-            ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0,0), (-1,-1), 10),
-            ('BOTTOMPADDING', (0,0), (-1,0), 8),
-            ('TOPPADDING', (0,0), (-1,0), 8),
-            ('GRID', (0,0), (-1,-1), 0.5, colors.lightgrey),
-        ]))
-        elements.append(fraud_metrics_table)
-        elements.append(Spacer(1, 15))
-
-        # 3b. Validation Metrics Grid
-        val_data = [
-            ["Polygon Accepted", "Fallback Circle Accepted", "Legacy Circle Accepted"],
-            [
-                str(report.get("polygon_accepted_count", 0)),
-                str(report.get("fallback_circle_accepted_count", 0)),
-                str(report.get("legacy_circle_accepted_count", 0))
-            ]
-        ]
-        
-        val_table = Table(val_data, colWidths=[170, 170, 170])
-        val_table.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#F2F2F7')),
-            ('TEXTCOLOR', (0,0), (-1,0), colors.black),
-            ('ALIGN', (0,0), (-1,-1), 'CENTER'),
-            ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0,0), (-1,-1), 10),
-            ('BOTTOMPADDING', (0,0), (-1,0), 8),
-            ('TOPPADDING', (0,0), (-1,0), 8),
-            ('GRID', (0,0), (-1,-1), 0.5, colors.lightgrey),
-        ]))
-        elements.append(val_table)
-        elements.append(Spacer(1, 15))
 
         # 4. Present Roster
         elements.append(Paragraph("Present Roster", heading_style))
         if present_students:
-            p_data = [["PRN", "Student Name", "Status", "Method", "Validation", "Timestamp"]]
+            p_data = [["Roll No", "PRN", "Student Name", "Status", "Method", "Timestamp"]]
             for p in present_students:
                 marked_at_str = p.get('marked_at').strftime("%H:%M:%S") if p.get('marked_at') else "N/A"
                 p_data.append([
+                    p.get("roll_number", ""),
                     p.get("prn", ""),
                     p.get("student_name", ""),
                     p.get("status", ""),
                     p.get("method", ""),
-                    p.get("validation_mode", "N/A").replace("LEGACY_", "").replace("FALLBACK_", ""),
                     marked_at_str
                 ])
-            p_table = Table(p_data, colWidths=[80, 160, 60, 60, 80, 70])
+            p_table = Table(p_data, colWidths=[50, 70, 160, 60, 80, 80])
             p_table.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#E5E5EA')),
                 ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
@@ -399,13 +313,14 @@ class ExportService:
         # 5. Absent Roster
         elements.append(Paragraph("Absent Roster", heading_style))
         if absent_students:
-            a_data = [["PRN", "Student Name"]]
+            a_data = [["Roll No", "PRN", "Student Name"]]
             for a in absent_students:
                 a_data.append([
+                    a.get("roll_number", ""),
                     a.get("prn", ""),
                     a.get("student_name", "")
                 ])
-            a_table = Table(a_data, colWidths=[100, 450])
+            a_table = Table(a_data, colWidths=[60, 100, 390])
             a_table.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#E5E5EA')),
                 ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
@@ -421,17 +336,18 @@ class ExportService:
         # 6. Fraud Logs
         if fraud_logs:
             elements.append(Paragraph("Fraud Attempts", heading_style))
-            f_data = [["PRN", "Student Name", "Fraud Type", "Severity", "Timestamp"]]
+            f_data = [["Roll No", "PRN", "Student Name", "Fraud Type", "Severity", "Timestamp"]]
             for f in fraud_logs:
                 logged_at_str = f.get('logged_at').strftime("%H:%M:%S") if f.get('logged_at') else "N/A"
                 f_data.append([
+                    f.get("roll_number", ""),
                     f.get("prn", "Unknown"),
                     f.get("student_name", "Unknown"),
                     f.get("fraud_type", ""),
                     f.get("severity", ""),
                     logged_at_str
                 ])
-            f_table = Table(f_data, colWidths=[80, 160, 130, 70, 70])
+            f_table = Table(f_data, colWidths=[50, 70, 150, 110, 60, 70])
             f_table.setStyle(TableStyle([
                 ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#FFCCCC')),
                 ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),

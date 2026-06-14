@@ -14,7 +14,6 @@ This ensures tokens are:
 
 import hashlib
 import hmac
-import secrets
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -40,7 +39,7 @@ def generate_attendance_token(session_id: UUID) -> str:
         message,
         hashlib.sha256,
     ).hexdigest()
-    return token[:8]
+    return token[:16]
 
 
 def validate_attendance_token(
@@ -68,7 +67,7 @@ def validate_attendance_token(
             settings.JWT_SECRET.encode(),
             message,
             hashlib.sha256,
-        ).hexdigest()[:8]
+        ).hexdigest()[:16]
         
         # Compare securely using the truncated tokens
         if hmac.compare_digest(token, expected):

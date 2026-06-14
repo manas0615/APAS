@@ -5,7 +5,7 @@ Request/response schemas for attendance session and marking endpoints.
 """
 
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,8 +18,11 @@ from pydantic import BaseModel, ConfigDict, Field
 class StartSessionRequest(BaseModel):
     """POST /attendance/sessions/start — request body."""
 
-    subject_name: str = Field(
-        ..., min_length=1, max_length=255, description="Subject name"
+    subject_name: Optional[str] = Field(
+        None, min_length=1, max_length=255, description="[DEPRECATED] Subject name. Use subject_id."
+    )
+    subject_id: Optional[UUID] = Field(
+        None, description="Subject UUID"
     )
     class_id: UUID = Field(..., description="Target class UUID")
     department_id: UUID = Field(..., description="Department UUID")
@@ -29,15 +32,6 @@ class StartSessionRequest(BaseModel):
     lecture_type: str = Field(default="LECTURE", max_length=50, description="Lecture type")
     duration_minutes: int = Field(
         default=60, ge=5, le=480, description="Session duration in minutes"
-    )
-    latitude: Optional[float] = Field(
-        None, ge=-90, le=90, description="Faculty latitude"
-    )
-    longitude: Optional[float] = Field(
-        None, ge=-180, le=180, description="Faculty longitude"
-    )
-    geofence_radius_meters: int = Field(
-        default=100, ge=10, le=1000, description="Geofence radius in meters"
     )
     allowed_methods: str = Field(
         default="BLE,QR", max_length=50,
@@ -56,23 +50,11 @@ class MarkAttendanceRequest(BaseModel):
         ..., min_length=1, description="Current attendance token from session"
     )
     session_id: UUID = Field(..., description="Attendance session UUID")
-    attendance_method: str = Field(
+    attendance_method: Literal["BLE", "QR"] = Field(
         ..., description="Attendance method: BLE or QR"
     )
     device_uuid: str = Field(
         ..., min_length=1, max_length=255, description="Student device UUID"
-    )
-    latitude: Optional[float] = Field(
-        None, ge=-90, le=90, description="Student latitude"
-    )
-    longitude: Optional[float] = Field(
-        None, ge=-180, le=180, description="Student longitude"
-    )
-    accuracy: Optional[float] = Field(
-        None, description="GPS accuracy in meters"
-    )
-    is_mock_location: Optional[bool] = Field(
-        False, description="Whether the location was mocked by the OS"
     )
 
 
@@ -102,9 +84,6 @@ class SessionOut(BaseModel):
     expires_at: datetime
     ended_at: Optional[datetime] = None
     current_token: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    geofence_radius_meters: int
     allowed_methods: str
     created_at: datetime
 
@@ -142,9 +121,6 @@ class AttendanceRecordOut(BaseModel):
     attendance_method: str
     marked_at: datetime
     status: str
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    validation_mode: Optional[str] = None
 
 class AttendanceHistoryOut(BaseModel):
     id: UUID
@@ -152,7 +128,6 @@ class AttendanceHistoryOut(BaseModel):
     date: datetime
     status: str
     method: str
-    validation_mode: Optional[str] = None
 
 
 class TokenResponse(BaseModel):
@@ -215,22 +190,20 @@ class LiveSessionStudent(BaseModel):
     id: UUID
     student_name: str
     prn: str
+    roll_number: Optional[str] = None
     status: str
     marked_at: datetime
     method: str
-    validation_mode: Optional[str] = None
     device_status: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    accuracy: Optional[float] = None
-    distance_from_classroom: Optional[float] = None
-    inside_geofence: Optional[bool] = None
-    is_mock_location: Optional[bool] = None
     classroom: Optional[str] = None
 
 class LiveSessionData(BaseModel):
     session_id: UUID
     subject_name: str
+    department_name: Optional[str] = None
+    academic_year: Optional[str] = None
+    semester: Optional[int] = None
+    division: Optional[str] = None
     present_count: int
     late_count: int
     is_locked: bool
@@ -245,6 +218,8 @@ class SessionReportData(BaseModel):
     faculty_name: str
     department_name: Optional[str] = None
     academic_year: Optional[str] = None
+    semester: Optional[int] = None
+    division: Optional[str] = None
     classroom: Optional[str] = None
     duration_minutes: int
     started_at: datetime
@@ -263,17 +238,6 @@ class SessionReportData(BaseModel):
     latest_check_in: Optional[datetime] = None
     average_check_in_delay_seconds: Optional[int] = None
     
-    # Location Intelligence
-    average_distance_meters: Optional[float] = None
-    maximum_distance_meters: Optional[float] = None
-    minimum_distance_meters: Optional[float] = None
-    polygon_accepted_count: int = 0
-    fallback_circle_accepted_count: int = 0
-    legacy_circle_accepted_count: int = 0
-    geofence_violations: int = 0
-    mock_location_violations: int = 0
-    low_accuracy_violations: int = 0
-    location_missing_attempts: int = 0
     device_mismatch_attempts: int = 0
     
 class FraudLogOut(BaseModel):
@@ -281,13 +245,11 @@ class FraudLogOut(BaseModel):
     student_id: Optional[UUID]
     student_name: Optional[str] = None
     prn: Optional[str] = None
+    roll_number: Optional[str] = None
     fraud_type: str
     description: str
     logged_at: datetime
     device_identifier: Optional[str] = None
-    distance_meters: Optional[float] = None
-    accuracy_meters: Optional[float] = None
-    validation_mode: Optional[str] = None
     classroom: Optional[str] = None
     severity: str = "LOW"
     attempt_status: str = "BLOCKED"
@@ -296,6 +258,7 @@ class AbsentStudentOut(BaseModel):
     student_id: UUID
     student_name: str
     prn: str
+    roll_number: Optional[str] = None
     overall_attendance_percentage: float
     last_attendance_date: Optional[datetime] = None
 
@@ -340,6 +303,8 @@ class SessionHistoryItem(BaseModel):
     subject_name: str
     department_name: Optional[str] = None
     academic_year: Optional[str] = None
+    semester: Optional[int] = None
+    division: Optional[str] = None
     classroom: Optional[str]
     started_at: datetime
     ended_at: Optional[datetime]

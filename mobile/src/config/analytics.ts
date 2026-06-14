@@ -1,0 +1,3 @@
+export const ANALYTICS_CONFIG = {
+  LOW_ATTENDANCE_THRESHOLD: 75,
+};

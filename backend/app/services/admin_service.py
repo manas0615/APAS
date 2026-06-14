@@ -26,6 +26,7 @@ from app.schemas.admin import (
     FacultyOut,
     StudentOut,
 )
+from app.core.security import generate_temporary_password
 
 logger = get_logger("apas.services.admin")
 
@@ -48,7 +49,7 @@ class AdminService:
           2. Check email is unique (if provided)
           3. Hash the password with bcrypt
           4. Insert record
-          5. Return safe response (no password_hash)
+        5. Return a tuple of (safe_student_response, temporary_password)
 
         Raises:
             DuplicateResourceError: if PRN or email already exists
@@ -76,18 +77,19 @@ class AdminService:
                     message=f"A student with email '{data.email}' already exists"
                 )
 
-        # 3. Hash password
-        hashed = hash_password(data.password)
+        # 3. Generate and hash temporary password
+        temporary_password = generate_temporary_password()
+        hashed = hash_password(temporary_password)
 
         # 4. Create record
         student = Student(
             prn=data.prn,
+            roll_number=data.roll_number,
             full_name=data.full_name,
             email=data.email,
             password_hash=hashed,
             department_id=data.department_id,
             class_id=data.class_id,
-            semester=data.semester,
             phone_number=data.phone_number,
             is_active=True,
         )
@@ -97,6 +99,51 @@ class AdminService:
 
         logger.info(
             "Student created",
+            extra={"student_id": str(student.id), "prn": student.prn},
+        )
+
+        return StudentOut.model_validate(student), temporary_password
+
+    # ── Update Student ─────────────────────────────────
+
+    @staticmethod
+    async def update_student(
+        db: AsyncSession,
+        student_id: UUID,
+        data: "UpdateStudentRequest",
+    ) -> StudentOut:
+        """
+        Update a student account.
+        """
+        student = await db.scalar(select(Student).where(Student.id == student_id))
+        if not student:
+            raise ValueError("Student not found")
+
+        if data.email and data.email != student.email:
+            existing_email = await db.scalar(select(Student).where(Student.email == data.email))
+            if existing_email:
+                raise DuplicateResourceError(f"A student with email '{data.email}' already exists")
+
+        if data.class_id is not None:
+            student.class_id = data.class_id
+        if data.department_id is not None:
+            student.department_id = data.department_id
+        if data.phone_number is not None:
+            student.phone_number = data.phone_number
+        if data.email is not None:
+            student.email = data.email
+        if data.full_name is not None:
+            student.full_name = data.full_name
+        if data.roll_number is not None:
+            student.roll_number = data.roll_number
+        if data.is_active is not None:
+            student.is_active = data.is_active
+
+        await db.flush()
+        await db.refresh(student)
+
+        logger.info(
+            "Student updated",
             extra={"student_id": str(student.id), "prn": student.prn},
         )
 
@@ -117,7 +164,7 @@ class AdminService:
           2. Check email is unique (if provided)
           3. Hash the password with bcrypt
           4. Insert record
-          5. Return safe response (no password_hash)
+          5. Return a tuple of (safe_faculty_response, temporary_password)
 
         Raises:
             DuplicateResourceError: if faculty_code or email already exists
@@ -145,8 +192,9 @@ class AdminService:
                     message=f"A faculty with email '{data.email}' already exists"
                 )
 
-        # 3. Hash password
-        hashed = hash_password(data.password)
+        # 3. Generate and hash temporary password
+        temporary_password = generate_temporary_password()
+        hashed = hash_password(temporary_password)
 
         # 4. Create record
         faculty = Faculty(
@@ -179,19 +227,42 @@ class AdminService:
         skip: int = 0,
         limit: int = 100,
         is_active: bool | None = None,
+        department_id: UUID | None = None,
+        class_id: UUID | None = None,
+        search: str | None = None,
     ) -> tuple[list[StudentOut], int]:
         """
-        List all students with optional pagination and active filter.
+        List all students with optional pagination and filters.
 
         Returns:
             Tuple of (list of StudentOut, total count)
         """
+        from sqlalchemy import or_
+
         query = select(Student).order_by(Student.created_at.desc())
         count_query = select(func.count()).select_from(Student)
 
         if is_active is not None:
             query = query.where(Student.is_active == is_active)
             count_query = count_query.where(Student.is_active == is_active)
+        
+        if department_id is not None:
+            query = query.where(Student.department_id == department_id)
+            count_query = count_query.where(Student.department_id == department_id)
+            
+        if class_id is not None:
+            query = query.where(Student.class_id == class_id)
+            count_query = count_query.where(Student.class_id == class_id)
+            
+        if search:
+            search_pattern = f"%{search}%"
+            search_condition = or_(
+                Student.prn.ilike(search_pattern),
+                Student.full_name.ilike(search_pattern),
+                Student.email.ilike(search_pattern)
+            )
+            query = query.where(search_condition)
+            count_query = count_query.where(search_condition)
 
         # Total count
         total_result = await db.execute(count_query)
@@ -204,6 +275,303 @@ class AdminService:
 
         return [StudentOut.model_validate(s) for s in students], total
 
+    @staticmethod
+    async def update_faculty(
+        db: AsyncSession,
+        faculty_id: UUID,
+        data: "UpdateFacultyRequest",
+    ) -> FacultyOut:
+        """
+        Update a faculty account.
+        """
+        faculty = await db.scalar(select(Faculty).where(Faculty.id == faculty_id))
+        if not faculty:
+            raise ValueError("Faculty not found")
+
+        if data.email and data.email != faculty.email:
+            existing_email = await db.scalar(select(Faculty).where(Faculty.email == data.email))
+            if existing_email:
+                raise DuplicateResourceError(f"A faculty with email '{data.email}' already exists")
+
+        if data.full_name is not None:
+            faculty.full_name = data.full_name
+        if data.department_id is not None:
+            faculty.department_id = data.department_id
+        if data.email is not None:
+            faculty.email = data.email
+        if data.is_active is not None:
+            faculty.is_active = data.is_active
+
+        await db.flush()
+        await db.refresh(faculty)
+
+        logger.info(
+            "Faculty updated",
+            extra={"faculty_id": str(faculty.id), "faculty_code": faculty.faculty_code},
+        )
+
+        return FacultyOut.model_validate(faculty)
+
+    # ── Reset Passwords ────────────────────────────────
+
+    @staticmethod
+    async def reset_student_password(
+        db: AsyncSession,
+        student_id: UUID,
+    ) -> str:
+        """
+        Reset a student's password to a temporary secure password.
+        Returns the temporary password ONCE.
+        """
+        student = await db.scalar(select(Student).where(Student.id == student_id))
+        if not student:
+            raise ValueError("Student not found")
+
+        temporary_password = generate_temporary_password()
+        student.password_hash = hash_password(temporary_password)
+        student.force_password_change = True
+        student.failed_login_attempts = 0
+        student.locked_until = None
+
+        await db.flush()
+        
+        logger.info("Student password reset by admin", extra={"student_id": str(student.id)})
+        return temporary_password
+
+    @staticmethod
+    async def reset_faculty_password(
+        db: AsyncSession,
+        faculty_id: UUID,
+    ) -> str:
+        """
+        Reset a faculty's password to a temporary secure password.
+        Returns the temporary password ONCE.
+        """
+        faculty = await db.scalar(select(Faculty).where(Faculty.id == faculty_id))
+        if not faculty:
+            raise ValueError("Faculty not found")
+
+        temporary_password = generate_temporary_password()
+        faculty.password_hash = hash_password(temporary_password)
+        faculty.force_password_change = True
+        faculty.failed_login_attempts = 0
+        faculty.locked_until = None
+
+        await db.flush()
+
+        logger.info("Faculty password reset by admin", extra={"faculty_id": str(faculty.id)})
+        return temporary_password
+
+    # ── Bulk Operations ────────────────────────────────
+    
+    @staticmethod
+    async def bulk_reset_students(db: AsyncSession, student_ids: list[UUID]) -> list[dict]:
+        data = []
+        for sid in student_ids:
+            student = await db.scalar(select(Student).where(Student.id == sid))
+            if student:
+                temp_pwd = generate_temporary_password()
+                student.password_hash = hash_password(temp_pwd)
+                student.force_password_change = True
+                student.failed_login_attempts = 0
+                student.locked_until = None
+                data.append({"name": student.full_name, "identifier": student.prn, "temporary_password": temp_pwd})
+        await db.flush()
+        return data
+
+    @staticmethod
+    async def bulk_reset_faculty(db: AsyncSession, faculty_ids: list[UUID]) -> list[dict]:
+        data = []
+        for fid in faculty_ids:
+            faculty = await db.scalar(select(Faculty).where(Faculty.id == fid))
+            if faculty:
+                temp_pwd = generate_temporary_password()
+                faculty.password_hash = hash_password(temp_pwd)
+                faculty.force_password_change = True
+                faculty.failed_login_attempts = 0
+                faculty.locked_until = None
+                data.append({"name": faculty.full_name, "identifier": faculty.faculty_code, "temporary_password": temp_pwd})
+        await db.flush()
+        return data
+
+    @staticmethod
+    async def bulk_import_students(db: AsyncSession, csv_content: str) -> dict:
+        import csv
+        import io
+        from app.models.department import Department
+        from app.models.class_ import Class
+
+        reader = csv.DictReader(io.StringIO(csv_content))
+        
+        imported_count = 0
+        failed_count = 0
+        errors = []
+        data = []
+
+        dept_result = await db.execute(select(Department))
+        dept_map = {d.name.lower(): d.id for d in dept_result.scalars().all()}
+        
+        class_result = await db.execute(select(Class))
+        class_map = {f"{c.academic_year}_{c.semester}_{c.division}".lower(): c.id for c in class_result.scalars().all()}
+
+        for i, row in enumerate(reader, start=2):
+            try:
+                roll_number = row.get("roll_number", "").strip() or None
+                prn = row.get("prn", "").strip()
+                full_name = row.get("full_name", "").strip()
+                email = row.get("email", "").strip() or None
+                phone_number = row.get("phone_number", "").strip() or None
+                dept_name = row.get("department_name", "").strip()
+                sem = row.get("semester", "").strip()
+                div = row.get("division", "").strip()
+                ay = row.get("academic_year", "").strip()
+
+                if not prn or not full_name:
+                    failed_count += 1
+                    errors.append(f"Row {i}: Missing required fields (prn, full_name)")
+                    continue
+
+                existing = await db.execute(select(Student).where(Student.prn == prn))
+                if existing.scalar_one_or_none():
+                    failed_count += 1
+                    errors.append(f"Row {i}: PRN '{prn}' already exists")
+                    continue
+                
+                if email:
+                    existing_email = await db.execute(select(Student).where(Student.email == email))
+                    if existing_email.scalar_one_or_none():
+                        failed_count += 1
+                        errors.append(f"Row {i}: Email '{email}' already exists")
+                        continue
+
+                # ── STRICT VALIDATION: Department ──
+                if not dept_name:
+                    failed_count += 1
+                    errors.append(f"Row {i}: Department name is required. Please provide a valid department_name.")
+                    continue
+                dept_id = dept_map.get(dept_name.lower())
+                if not dept_id:
+                    failed_count += 1
+                    errors.append(
+                        f"Row {i}: Department '{dept_name}' not found. "
+                        f"Please create this department first in Academic Management → Departments."
+                    )
+                    continue
+
+                # ── STRICT VALIDATION: Class ──
+                if not ay or not sem or not div:
+                    failed_count += 1
+                    errors.append(
+                        f"Row {i}: All class fields are required (semester, division, academic_year). "
+                        f"Provided: Semester='{sem}', Division='{div}', Academic Year='{ay}'."
+                    )
+                    continue
+                class_key = f"{ay}_{sem}_{div}".lower()
+                class_id = class_map.get(class_key)
+                if not class_id:
+                    failed_count += 1
+                    errors.append(
+                        f"Row {i}: No matching class found for "
+                        f"Department: {dept_name}, Semester: {sem}, Division: {div}, Academic Year: {ay}. "
+                        f"Please create this class first in Academic Management → Classes."
+                    )
+                    continue
+
+                temp_pwd = generate_temporary_password()
+                hashed = hash_password(temp_pwd)
+
+                student = Student(
+                    prn=prn, roll_number=roll_number, full_name=full_name, email=email, phone_number=phone_number,
+                    department_id=dept_id, class_id=class_id, password_hash=hashed, is_active=True
+                )
+                db.add(student)
+                imported_count += 1
+                data.append({"name": full_name, "identifier": prn, "temporary_password": temp_pwd})
+
+            except Exception as e:
+                failed_count += 1
+                errors.append(f"Row {i}: Unexpected error: {str(e)}")
+
+        if imported_count > 0:
+            await db.flush()
+
+        return {"imported_count": imported_count, "failed_count": failed_count, "errors": errors, "data": data}
+
+    @staticmethod
+    async def bulk_import_faculty(db: AsyncSession, csv_content: str) -> dict:
+        import csv
+        import io
+        from app.models.department import Department
+
+        reader = csv.DictReader(io.StringIO(csv_content))
+        
+        imported_count = 0
+        failed_count = 0
+        errors = []
+        data = []
+
+        dept_result = await db.execute(select(Department))
+        dept_map = {d.name.lower(): d.id for d in dept_result.scalars().all()}
+
+        for i, row in enumerate(reader, start=2):
+            try:
+                code = row.get("faculty_code", "").strip()
+                full_name = row.get("full_name", "").strip()
+                email = row.get("email", "").strip() or None
+                dept_name = row.get("department_name", "").strip()
+
+                if not code or not full_name:
+                    failed_count += 1
+                    errors.append(f"Row {i}: Missing required fields (faculty_code, full_name)")
+                    continue
+
+                existing = await db.execute(select(Faculty).where(Faculty.faculty_code == code))
+                if existing.scalar_one_or_none():
+                    failed_count += 1
+                    errors.append(f"Row {i}: Faculty Code '{code}' already exists")
+                    continue
+                
+                if email:
+                    existing_email = await db.execute(select(Faculty).where(Faculty.email == email))
+                    if existing_email.scalar_one_or_none():
+                        failed_count += 1
+                        errors.append(f"Row {i}: Email '{email}' already exists")
+                        continue
+
+                # ── STRICT VALIDATION: Department ──
+                if not dept_name:
+                    failed_count += 1
+                    errors.append(f"Row {i}: Department name is required. Please provide a valid department_name.")
+                    continue
+                dept_id = dept_map.get(dept_name.lower())
+                if not dept_id:
+                    failed_count += 1
+                    errors.append(
+                        f"Row {i}: Department '{dept_name}' not found. "
+                        f"Please create this department first in Academic Management → Departments."
+                    )
+                    continue
+
+                temp_pwd = generate_temporary_password()
+                hashed = hash_password(temp_pwd)
+
+                faculty = Faculty(
+                    faculty_code=code, full_name=full_name, email=email,
+                    department_id=dept_id, password_hash=hashed, is_active=True
+                )
+                db.add(faculty)
+                imported_count += 1
+                data.append({"name": full_name, "identifier": code, "temporary_password": temp_pwd})
+
+            except Exception as e:
+                failed_count += 1
+                errors.append(f"Row {i}: Unexpected error: {str(e)}")
+
+        if imported_count > 0:
+            await db.flush()
+
+        return {"imported_count": imported_count, "failed_count": failed_count, "errors": errors, "data": data}
+
     # ── List Faculty ───────────────────────────────────
 
     @staticmethod
@@ -212,19 +580,31 @@ class AdminService:
         skip: int = 0,
         limit: int = 100,
         is_active: bool | None = None,
+        search: str | None = None,
     ) -> tuple[list[FacultyOut], int]:
         """
-        List all faculty with optional pagination and active filter.
+        List all faculty with optional pagination, active filter, and search.
 
         Returns:
             Tuple of (list of FacultyOut, total count)
         """
+        from sqlalchemy import or_
         query = select(Faculty).order_by(Faculty.created_at.desc())
         count_query = select(func.count()).select_from(Faculty)
 
         if is_active is not None:
             query = query.where(Faculty.is_active == is_active)
             count_query = count_query.where(Faculty.is_active == is_active)
+
+        if search:
+            search_pattern = f"%{search}%"
+            search_condition = or_(
+                Faculty.faculty_code.ilike(search_pattern),
+                Faculty.full_name.ilike(search_pattern),
+                Faculty.email.ilike(search_pattern)
+            )
+            query = query.where(search_condition)
+            count_query = count_query.where(search_condition)
 
         # Total count
         total_result = await db.execute(count_query)
@@ -292,23 +672,63 @@ class AdminService:
 
     @staticmethod
     async def get_registered_devices(
-        db: AsyncSession, skip: int = 0, limit: int = 50
+        db: AsyncSession, skip: int = 0, limit: int = 50,
+        search: str | None = None,
+        department_id: UUID | None = None,
+        class_id: UUID | None = None,
+        status: str | None = None,
     ) -> tuple[list[dict], int]:
         """
         Returns registered devices along with student details.
         """
         from app.models.device import DeviceRegistry
-        
-        count_query = select(func.count()).select_from(DeviceRegistry)
-        total = await db.scalar(count_query) or 0
+        from app.models.class_ import Class
+        from app.models.department import Department
+        from sqlalchemy import or_
 
-        query = (
-            select(DeviceRegistry, Student.prn, Student.full_name)
+        base_query = (
+            select(DeviceRegistry, Student.prn, Student.full_name, Student.roll_number, Class.semester, Class.division, Department.name.label("department_name"))
             .join(Student, DeviceRegistry.student_id == Student.id)
-            .order_by(DeviceRegistry.registered_at.desc())
-            .offset(skip)
-            .limit(limit)
+            .outerjoin(Class, Student.class_id == Class.id)
+            .outerjoin(Department, Student.department_id == Department.id)
         )
+        
+        count_base = (
+            select(func.count(DeviceRegistry.id))
+            .join(Student, DeviceRegistry.student_id == Student.id)
+            .outerjoin(Class, Student.class_id == Class.id)
+            .outerjoin(Department, Student.department_id == Department.id)
+        )
+
+        if search:
+            search_pattern = f"%{search}%"
+            search_filter = or_(
+                Student.full_name.ilike(search_pattern),
+                Student.prn.ilike(search_pattern),
+                Student.roll_number.ilike(search_pattern),
+                DeviceRegistry.device_uuid.ilike(search_pattern)
+            )
+            base_query = base_query.where(search_filter)
+            count_base = count_base.where(search_filter)
+            
+        if department_id:
+            base_query = base_query.where(Student.department_id == department_id)
+            count_base = count_base.where(Student.department_id == department_id)
+            
+        if class_id:
+            base_query = base_query.where(Student.class_id == class_id)
+            count_base = count_base.where(Student.class_id == class_id)
+            
+        if status == 'active':
+            base_query = base_query.where(DeviceRegistry.is_active == True)
+            count_base = count_base.where(DeviceRegistry.is_active == True)
+        elif status == 'revoked':
+            base_query = base_query.where(DeviceRegistry.is_active == False)
+            count_base = count_base.where(DeviceRegistry.is_active == False)
+
+        total = await db.scalar(count_base) or 0
+
+        query = base_query.order_by(DeviceRegistry.registered_at.desc()).offset(skip).limit(limit)
         result = await db.execute(query)
         rows = result.all()
 
@@ -318,13 +738,16 @@ class AdminService:
                 "student_id": device.student_id,
                 "student_prn": prn,
                 "student_name": name,
+                "roll_number": roll_number,
+                "class_name": f"{semester} - {division}" if semester and division else None,
+                "department_name": department_name,
                 "device_uuid": device.device_uuid,
                 "platform": device.platform,
                 "is_active": device.is_active,
                 "registered_at": device.registered_at,
                 "last_used_at": device.last_used_at,
             }
-            for device, prn, name in rows
+            for device, prn, name, roll_number, semester, division, department_name in rows
         ]
 
         return formatted_devices, total

@@ -9,6 +9,8 @@ from app.models.department import Department  # noqa: F401
 from app.models.class_ import Class  # noqa: F401
 from app.models.student import Student  # noqa: F401
 from app.models.faculty import Faculty  # noqa: F401
+from app.models.subject import Subject  # noqa: F401
+from app.models.faculty_subject import FacultySubject  # noqa: F401
 from app.models.admin import Admin  # noqa: F401
 from app.models.device import DeviceRegistry  # noqa: F401
 from app.models.attendance_session import AttendanceSession  # noqa: F401

@@ -41,6 +41,12 @@ class RefreshTokenRequest(BaseModel):
     refresh_token: str = Field(..., description="Valid refresh token")
 
 
+class LogoutRequest(BaseModel):
+    """POST /auth/logout — request body."""
+
+    refresh_token: Optional[str] = Field(None, description="Optional refresh token to revoke")
+
+
 class AdminLoginRequest(BaseModel):
     """POST /auth/admin/login — request body."""
 
@@ -51,6 +57,30 @@ class AdminLoginRequest(BaseModel):
     device_uuid: str = Field(
         default="admin-device", max_length=255, description="Device identifier"
     )
+
+class ChangePasswordRequest(BaseModel):
+    """POST /auth/change-password — request body."""
+
+    current_password: str = Field(..., min_length=1, description="Current password")
+    new_password: str = Field(..., min_length=8, description="New strong password")
+
+class PasswordResetRequest(BaseModel):
+    identifier: str = Field(..., min_length=1, description="Email or PRN")
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(..., description="Reset Token")
+    new_password: str = Field(..., min_length=8, description="New strong password")
+
+class AdminForcePasswordReset(BaseModel):
+    user_id: UUID
+    role: str = Field(..., description="STUDENT, FACULTY, or ADMIN")
+    new_password: str = Field(..., min_length=8, description="New strong password")
+
+class UpdateProfileRequest(BaseModel):
+    """PUT /auth/me — request body."""
+    email: Optional[str] = Field(None, description="Updated email address")
+    phone_number: Optional[str] = Field(None, description="Updated phone number")
+
 
 
 # ── Response Data Schemas ──────────────────────────────
@@ -65,6 +95,7 @@ class StudentInfo(BaseModel):
     full_name: str
     email: Optional[str] = None
     semester: int
+    force_password_change: bool = False
 
 
 class FacultyInfo(BaseModel):
@@ -76,6 +107,7 @@ class FacultyInfo(BaseModel):
     faculty_code: str
     full_name: str
     email: Optional[str] = None
+    force_password_change: bool = False
 
 
 class AdminInfo(BaseModel):
@@ -86,6 +118,7 @@ class AdminInfo(BaseModel):
     id: UUID
     username: str
     role: str
+    force_password_change: bool = False
 
 
 class TokenPair(BaseModel):
@@ -127,6 +160,7 @@ class RefreshData(BaseModel):
     """Data payload for token refresh response."""
 
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
 
 
@@ -138,6 +172,7 @@ class CurrentUserData(BaseModel):
     full_name: str
     email: Optional[str] = None
     role: str
+    force_password_change: bool = False
 
 
 # ── Standard Response Wrappers ─────────────────────────

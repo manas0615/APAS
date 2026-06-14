@@ -47,6 +47,51 @@ class GovernanceService:
         )
 
     @staticmethod
+    async def get_audit_logs(
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 50,
+        actor_id: Optional[UUID] = None,
+        action_type: Optional[str] = None,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None
+    ):
+        """
+        Retrieve audit logs with pagination and filtering.
+        """
+        from sqlalchemy import func
+        from datetime import datetime
+        
+        query = select(AuditLog)
+        
+        if actor_id:
+            query = query.where(AuditLog.actor_id == actor_id)
+        if action_type:
+            query = query.where(AuditLog.action_type == action_type)
+        if start_date:
+            try:
+                dt = datetime.fromisoformat(start_date.replace('Z', '+00:00'))
+                query = query.where(AuditLog.logged_at >= dt)
+            except ValueError:
+                pass
+        if end_date:
+            try:
+                dt = datetime.fromisoformat(end_date.replace('Z', '+00:00'))
+                query = query.where(AuditLog.logged_at <= dt)
+            except ValueError:
+                pass
+                
+        # Count total items matching criteria
+        count_query = select(func.count()).select_from(query.subquery())
+        total_count = (await db.execute(count_query)).scalar() or 0
+        
+        query = query.order_by(AuditLog.logged_at.desc()).offset(skip).limit(limit)
+        result = await db.execute(query)
+        items = result.scalars().all()
+        
+        return items, total_count
+
+    @staticmethod
     async def send_notification(
         db: AsyncSession,
         user_id: UUID,

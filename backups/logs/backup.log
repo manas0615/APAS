@@ -1,0 +1,21 @@
+2026-06-13 23:45:41 - Starting APAS Backup Process
+2026-06-13 23:45:42 - ERROR: Failed to extract DB credentials from .env
+2026-06-13 23:48:13 - Starting APAS Backup Process
+2026-06-13 23:48:15 - Generating dump from apas-db (apas_db)...
+2026-06-13 23:48:16 - Dump generated: /c/Users/Dell/Desktop/APAS/backups/daily/apas_db_backup_2026-06-13_234815.sql.gz
+2026-06-13 23:48:16 - Validation passed. File size: 133168 bytes
+2026-06-13 23:48:16 - Running retention cleanup...
+2026-06-13 23:48:16 - Backup completed successfully.
+2026-06-13 23:51:03 - Starting APAS Backup Process
+2026-06-13 23:51:05 - Generating dump from apas-db (apas_db)...
+2026-06-13 23:51:05 - Dump generated: /c/Users/Dell/Desktop/APAS/backups/daily/apas_db_backup_2026-06-13_235105.sql.gz
+2026-06-13 23:51:06 - Validation passed. File size: 133804 bytes
+2026-06-13 23:51:06 - Running retention cleanup...
+2026-06-13 23:51:06 - Backup completed successfully.
+2026-06-14 00:02:02 - Starting APAS Backup Process
+2026-06-14 00:02:05 - Generating dump from apas-db (apas_db)...
+2026-06-14 00:02:06 - Dump generated: /c/Users/Dell/Desktop/APAS/backups/daily/apas_db_backup_2026-06-14_000204.sql.gz
+2026-06-14 00:02:06 - Validation passed. File size: 133804 bytes
+2026-06-14 00:02:07 - Running retention cleanup...
+2026-06-14 00:02:07 - Weekly backup saved.
+2026-06-14 00:02:08 - Backup completed successfully.

@@ -22,11 +22,14 @@ from app.db.session import get_db
 from app.schemas.auth import (
     AdminLoginRequest,
     AdminLoginResponse,
+    ChangePasswordRequest,
+    UpdateProfileRequest,
     FacultyLoginRequest,
     FacultyLoginResponse,
     MeResponse,
     RefreshResponse,
     RefreshTokenRequest,
+    LogoutRequest,
     StudentLoginRequest,
     StudentLoginResponse,
 )
@@ -157,6 +160,7 @@ from app.core.security import decode_access_token
 from app.models.token_blocklist import TokenBlocklist
 from datetime import datetime, timezone
 from jose import JWTError
+from app.core.security import decode_refresh_token
 
 @router.post(
     "/logout",
@@ -164,6 +168,8 @@ from jose import JWTError
     description="Logout the current user and revoke the access token.",
 )
 async def logout(
+    request: Request,
+    body: LogoutRequest,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ):
@@ -176,9 +182,22 @@ async def logout(
                 expires_at = datetime.fromtimestamp(exp, tz=timezone.utc)
                 block = TokenBlocklist(jti=jti, expires_at=expires_at)
                 db.add(block)
-                await db.commit()
         except JWTError:
             pass
+
+    if body.refresh_token:
+        try:
+            payload = decode_refresh_token(body.refresh_token)
+            jti = payload.get("jti")
+            exp = payload.get("exp")
+            if jti and exp:
+                expires_at = datetime.fromtimestamp(exp, tz=timezone.utc)
+                block = TokenBlocklist(jti=jti, expires_at=expires_at)
+                db.add(block)
+        except JWTError:
+            pass
+
+    await db.commit()
 
     return {
         "success": True,
@@ -207,3 +226,87 @@ async def get_me(
         db=db, user_id=user_id, role=role
     )
     return MeResponse(data=data)
+
+# ── PUT /auth/me ──────────────────────────────────────
+
+@router.put(
+    "/me",
+    summary="Update Profile",
+    description="Update the current user's profile.",
+)
+async def update_me(
+    body: UpdateProfileRequest,
+    current_user: Tuple[UUID, str] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id, role = current_user
+    await AuthService.update_current_user_profile(
+        db=db, user_id=user_id, role=role, email=body.email, phone_number=body.phone_number
+    )
+    return {"success": True, "message": "Profile updated successfully"}
+
+# ── POST /auth/change-password ─────────────────────────
+
+@router.post(
+    "/change-password",
+    summary="Change Password",
+    description="Change the current user's password.",
+)
+async def change_password(
+    body: ChangePasswordRequest,
+    current_user: Tuple[UUID, str] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id, role = current_user
+    from app.services.auth.password_service import PasswordService
+    from app.core.exceptions import InvalidCredentialsError
+    try:
+        await PasswordService.change_password(
+            db=db, user_id=user_id, role=role, current_password=body.current_password, new_password=body.new_password
+        )
+        await db.commit()
+        return {"success": True, "message": "Password changed successfully"}
+    except InvalidCredentialsError as e:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.message)
+
+# ── POST /auth/forgot-password ─────────────────────────
+
+from app.schemas.auth import PasswordResetRequest, PasswordResetConfirm
+
+@router.post(
+    "/forgot-password",
+    summary="Forgot Password",
+    description="Request a password reset link.",
+)
+@limiter.limit("5/minute")
+async def forgot_password(
+    request: Request,
+    body: PasswordResetRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.auth.password_service import PasswordService
+    await PasswordService.request_password_reset(db=db, identifier=body.identifier)
+    return {"success": True, "message": "If an account exists, a reset link has been sent."}
+
+# ── POST /auth/reset-password ──────────────────────────
+
+@router.post(
+    "/reset-password",
+    summary="Reset Password",
+    description="Confirm password reset using token.",
+)
+@limiter.limit("5/minute")
+async def reset_password(
+    request: Request,
+    body: PasswordResetConfirm,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.auth.password_service import PasswordService
+    from app.core.exceptions import InvalidTokenError, UserNotFoundError
+    from fastapi import HTTPException, status
+    try:
+        await PasswordService.confirm_password_reset(db=db, token=body.token, new_password=body.new_password)
+        return {"success": True, "message": "Password has been reset successfully."}
+    except (InvalidTokenError, UserNotFoundError) as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.message)

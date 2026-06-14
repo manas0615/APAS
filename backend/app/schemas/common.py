@@ -4,9 +4,7 @@ APAS Backend — Common Pydantic Schemas
 Shared base schemas and response wrappers used across the API.
 """
 
-from datetime import datetime
 from typing import Any, Generic, Optional, TypeVar
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 

@@ -23,20 +23,19 @@ class Settings(BaseSettings):
     )
 
     # ── Application ────────────────────────────────────
+    MAX_REQUEST_BODY_SIZE: int = 10 * 1024 * 1024  # 10 MB limit
     APP_NAME: str = "APAS"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
     DEBUG_ALLOW_DEVICE_MISMATCH: bool = False
     ENVIRONMENT: str = "production"  # development | staging | production
-    STRICT_POLYGON_MODE: bool = True
-    MAX_GPS_ACCURACY_METERS: float = 70.0
 
     # ── Server ─────────────────────────────────────────
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
     # ── Database ───────────────────────────────────────
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:password@db:5432/apas_db"
+    DATABASE_URL: str
     DATABASE_ECHO: bool = False
 
     # ── CORS ───────────────────────────────────────────
@@ -46,8 +45,8 @@ class Settings(BaseSettings):
     ]
 
     # ── JWT Authentication ─────────────────────────────
-    JWT_SECRET: str = "change_me_in_production"
-    JWT_REFRESH_SECRET: str = "change_me_refresh_in_production"
+    JWT_SECRET: str
+    JWT_REFRESH_SECRET: str
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     JWT_ALGORITHM: str = "HS256"
@@ -59,6 +58,12 @@ class Settings(BaseSettings):
     # ── Logging ────────────────────────────────────────
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"  # json | text
+
+    # ── Sentry ─────────────────────────────────────────
+    SENTRY_DSN: str | None = None
+
+    # -- Alerting ---------------------------------------
+    ALERT_WEBHOOK_URL: str | None = None
 
     # ── Derived helpers ────────────────────────────────
     @property
@@ -79,7 +84,30 @@ class Settings(BaseSettings):
             try:
                 return json.loads(v)
             except json.JSONDecodeError:
-                return [origin.strip() for origin in v.split(",")]
+                return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    @field_validator("JWT_SECRET", "JWT_REFRESH_SECRET")
+    @classmethod
+    def validate_secret_strength(cls, v: str, info) -> str:
+        if len(v) < 32:
+            raise ValueError(f"{info.field_name} must be at least 32 characters")
+        if v.startswith("change_me") or "super_secure" in v:
+            raise ValueError(f"{info.field_name} contains a weak or placeholder value")
+        return v
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, v: str) -> str:
+        if "postgres:password" in v or "CHANGE_ME_PASSWORD" in v:
+            raise ValueError("DATABASE_URL contains an insecure default password")
+        
+        # Normalize postgres:// and postgresql:// to postgresql+asyncpg://
+        if v.startswith("postgres://"):
+            v = v.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+            
         return v
 
 

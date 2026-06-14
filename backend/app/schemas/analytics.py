@@ -40,7 +40,6 @@ class FacultyAnalytics(BaseModel):
     average_attendance_percentage: float
     avg_session_attendance: float
     fraud_incidents: int
-    geofence_violations: int
 
 class SubjectAnalyticsItem(BaseModel):
     subject_name: str
@@ -57,46 +56,24 @@ class ClassroomAnalyticsItem(BaseModel):
     classroom: Optional[str]
     sessions_per_classroom: int
     attendance_percentage: float
-    geofence_violations: int
     fraud_attempts: int
 
 class ClassroomAnalyticsResponse(BaseModel):
     classrooms: List[ClassroomAnalyticsItem]
 
-class GeofenceMetrics(BaseModel):
-    polygon_accepted_count: int = 0
-    fallback_circle_accepted_count: int = 0
-    legacy_circle_accepted_count: int = 0
-    geofence_violations: int = 0
-    mock_location_attempts: int = 0
-    low_accuracy_attempts: int = 0
-    location_missing_attempts: int = 0
-    device_mismatch_attempts: int = 0
-
-class GeofenceFacultyBreakdown(BaseModel):
-    faculty_id: str
-    faculty_name: str
-    metrics: GeofenceMetrics
-
-class GeofenceClassroomBreakdown(BaseModel):
-    classroom: str
-    faculty: List[GeofenceFacultyBreakdown]
-    metrics: GeofenceMetrics
-
-class GeofenceDepartmentBreakdown(BaseModel):
-    department_id: str
-    department_name: str
-    classrooms: List[GeofenceClassroomBreakdown]
-    metrics: GeofenceMetrics
-
-class GeofenceAnalytics(BaseModel):
-    institution_metrics: GeofenceMetrics
-    departments: List[GeofenceDepartmentBreakdown]
-
-class StudentAnalytics(BaseModel):
+class SubjectAttendanceDetail(BaseModel):
+    subject_name: str
     attendance_percentage: float
-    sessions_attended: int
-    sessions_missed: int
-    consecutive_absences: int
-    fraud_attempts: int
-    geofence_violations: int
+    expected_sessions: int
+    present_sessions: int
+    late_sessions: int
+    absent_sessions: int
+
+class StudentAnalyticsSummary(BaseModel):
+    overall_expected: int
+    overall_present: int
+    overall_late: int
+    overall_absent: int
+    overall_percentage: float
+    risk_status: str
+    subjects: List[SubjectAttendanceDetail]

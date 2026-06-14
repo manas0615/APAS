@@ -1,12 +1,9 @@
 import asyncio
 import logging
-from uuid import uuid4
 from passlib.context import CryptContext
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.db.engine import async_session, engine
+from app.db.engine import async_session
 from app.models.department import Department
 from app.models.class_ import Class
 from app.models.faculty import Faculty

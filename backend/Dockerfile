@@ -23,6 +23,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # ─── Application Code ─────────────────────────────────
 COPY . .
 
+# ─── Non-root User ─────────────────────────────────────
+RUN useradd -m appuser && chown -R appuser /app
+USER appuser
+
 EXPOSE 8000
 
 # ─── Entrypoint ────────────────────────────────────────

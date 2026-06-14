@@ -19,12 +19,19 @@ from app.core.config import get_settings
 settings = get_settings()
 
 # ── Async Engine ──────────────────────────────────────
+engine_kwargs = {
+    "echo": settings.DATABASE_ECHO,
+    "pool_pre_ping": True,
+    "pool_size": 100,
+    "max_overflow": 50,
+}
+
+if "neon.tech" in settings.DATABASE_URL:
+    engine_kwargs["connect_args"] = {"prepared_statement_cache_size": 0}
+
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DATABASE_ECHO,
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
+    **engine_kwargs
 )
 
 # ── Async Session Factory ─────────────────────────────
@@ -39,4 +46,3 @@ async_session = async_sessionmaker(
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
 
-    pass

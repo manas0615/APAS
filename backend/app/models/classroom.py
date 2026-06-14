@@ -4,7 +4,6 @@ APAS Backend — Classroom Model
 Stores physical classroom locations and geofence geometries.
 """
 
-import uuid
 
 from sqlalchemy import Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column

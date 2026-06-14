@@ -4,11 +4,9 @@ APAS Backend — Token Blocklist Model
 Stores revoked JWTs until they naturally expire.
 """
 
-import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.engine import Base

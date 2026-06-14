@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android", "web"],
+  "apple": {
+    "modules": ["ApasBleAdvertiserModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.apasbleadvertiser.ApasBleAdvertiserModule"]
+  }
+}

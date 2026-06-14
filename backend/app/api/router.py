@@ -34,5 +34,11 @@ api_router.include_router(metadata_router, prefix="/metadata", tags=["Metadata"]
 from app.api.early_warning.routes import router as early_warning_router
 api_router.include_router(early_warning_router, prefix="/early-warning")
 
+from app.api.reports.routes import router as reports_router
+api_router.include_router(reports_router)
+
+from app.api.faculty.routes import router as faculty_router
+api_router.include_router(faculty_router)
+
 # Phase 3+: Add feature routers here, e.g.:
 # api_router.include_router(sessions_router,    prefix="/sessions",   tags=["Sessions"])

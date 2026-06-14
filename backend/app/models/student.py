@@ -24,6 +24,7 @@ class Student(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     prn: Mapped[str] = mapped_column(
         String(50), unique=True, nullable=False, index=True
     )
+    roll_number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[Optional[str]] = mapped_column(
         String(255), unique=True, nullable=True
@@ -35,13 +36,18 @@ class Student(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     class_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("classes.id"), nullable=True
     )
-    semester: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    legacy_semester: Mapped[int] = mapped_column("semester", Integer, nullable=False, default=1)
     phone_number: Mapped[Optional[str]] = mapped_column(
         String(20), nullable=True
     )
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, nullable=False
     )
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    force_password_change: Mapped[bool] = mapped_column(Boolean, server_default="false", default=True, nullable=False)
+    token_version: Mapped[int] = mapped_column(Integer, server_default="1", default=1, nullable=False)
+
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -51,6 +57,7 @@ class Student(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     # Relationships
     devices = relationship("DeviceRegistry", back_populates="student", lazy="selectin")
+    class_ = relationship("Class", lazy="joined")
 
     def __repr__(self) -> str:
         return f"<Student prn={self.prn} name={self.full_name}>"

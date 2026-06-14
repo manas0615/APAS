@@ -22,23 +22,20 @@ class CreateStudentRequest(BaseModel):
     prn: str = Field(
         ..., min_length=1, max_length=50, description="Unique student PRN"
     )
+    roll_number: Optional[str] = Field(
+        None, max_length=20, description="Class-scoped Roll Number"
+    )
     full_name: str = Field(
         ..., min_length=1, max_length=255, description="Student full name"
-    )
-    password: str = Field(
-        ..., min_length=8, max_length=128, description="Initial password (hashed server-side)"
     )
     email: Optional[str] = Field(
         None, max_length=255, description="Student email"
     )
-    department_id: Optional[UUID] = Field(
-        None, description="Department UUID"
+    department_id: UUID = Field(
+        ..., description="Department UUID"
     )
-    class_id: Optional[UUID] = Field(
-        None, description="Class UUID"
-    )
-    semester: int = Field(
-        default=1, ge=1, le=12, description="Current semester"
+    class_id: UUID = Field(
+        ..., description="Class UUID"
     )
     phone_number: Optional[str] = Field(
         None, max_length=20, description="Phone number"
@@ -54,17 +51,83 @@ class CreateFacultyRequest(BaseModel):
     full_name: str = Field(
         ..., min_length=1, max_length=255, description="Faculty full name"
     )
-    password: str = Field(
-        ..., min_length=8, max_length=128, description="Initial password (hashed server-side)"
-    )
     email: Optional[str] = Field(
         None, max_length=255, description="Faculty email"
     )
-    department_id: Optional[UUID] = Field(
-        None, description="Department UUID"
+    department_id: UUID = Field(
+        ..., description="Department UUID"
     )
 
+class UpdateStudentRequest(BaseModel):
+    """PUT /admin/students/{id} — request body."""
+    class_id: Optional[UUID] = None
+    department_id: Optional[UUID] = None
+    roll_number: Optional[str] = Field(None, max_length=20)
+    full_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    email: Optional[str] = Field(None, max_length=255)
+    phone_number: Optional[str] = Field(None, max_length=20)
+    is_active: Optional[bool] = None
 
+class UpdateFacultyRequest(BaseModel):
+    """PUT /admin/faculty/{id} — request body."""
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    department_id: Optional[UUID] = None
+    is_active: Optional[bool] = None
+
+class BulkPromoteRequest(BaseModel):
+    """POST /admin/classes/promote — request body."""
+    source_class_id: UUID
+    target_class_id: UUID
+    student_ids: list[UUID]
+    dry_run: bool = False
+    override_semester_check: bool = False
+
+class BulkPromoteResponse(BaseModel):
+    success: bool = True
+    message: str
+    eligible_count: int
+    skipped_count: int
+    validation_errors: list[str]
+
+class RolloverRequest(BaseModel):
+    """POST /admin/academic-years/rollover — request body."""
+    source_academic_year: str
+    target_academic_year: str
+    preview: bool = False
+
+class RolloverResponse(BaseModel):
+    success: bool = True
+    message: str
+    classes_to_create: int
+    duplicates_detected: int
+
+class BulkResetRequest(BaseModel):
+    """POST /admin/.../bulk-reset — request body."""
+    user_ids: list[UUID]
+
+class BulkResetResult(BaseModel):
+    name: str
+    identifier: str # PRN or Faculty Code
+    temporary_password: str
+
+class BulkResetResponse(BaseModel):
+    success: bool = True
+    message: str = "Passwords reset successfully"
+    data: list[BulkResetResult]
+
+class BulkImportResult(BaseModel):
+    name: str
+    identifier: str # PRN or Faculty Code
+    temporary_password: str
+
+class BulkImportResponse(BaseModel):
+    success: bool = True
+    message: str = "Import processed"
+    imported_count: int
+    failed_count: int
+    errors: list[str] # List of error messages (e.g. "Row 2: PRN already exists")
+    data: list[BulkImportResult]
 # ══════════════════════════════════════════════════════
 # RESPONSE DATA SCHEMAS (never expose password_hash)
 # ══════════════════════════════════════════════════════
@@ -78,9 +141,9 @@ class StudentOut(BaseModel):
     prn: str
     full_name: str
     email: Optional[str] = None
+    roll_number: Optional[str] = None
     department_id: Optional[UUID] = None
     class_id: Optional[UUID] = None
-    semester: int
     phone_number: Optional[str] = None
     is_active: bool
     created_at: datetime
@@ -109,6 +172,7 @@ class CreateStudentResponse(BaseModel):
 
     success: bool = True
     message: str = "Student created successfully"
+    temporary_password: str
     data: StudentOut
 
 
@@ -117,6 +181,7 @@ class CreateFacultyResponse(BaseModel):
 
     success: bool = True
     message: str = "Faculty created successfully"
+    temporary_password: str
     data: FacultyOut
 
 
@@ -163,6 +228,9 @@ class DeviceRegistryOut(BaseModel):
     student_id: UUID
     student_prn: str
     student_name: str
+    roll_number: Optional[str] = None
+    class_name: Optional[str] = None
+    department_name: Optional[str] = None
     device_uuid: str
     platform: str
     is_active: bool

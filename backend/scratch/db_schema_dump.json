@@ -1,0 +1,1161 @@
+{
+  "departments": {
+    "columns": [
+      {
+        "name": "name",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR(20)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "classes": {
+    "columns": [
+      {
+        "name": "department_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "departments.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "semester",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "division",
+        "type": "VARCHAR(10)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "academic_year",
+        "type": "VARCHAR(20)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "students": {
+    "columns": [
+      {
+        "name": "prn",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "full_name",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "email",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "password_hash",
+        "type": "TEXT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "department_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "departments.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "class_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "classes.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "semester",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "phone_number",
+        "type": "VARCHAR(20)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "is_active",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "failed_login_attempts",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "locked_until",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "updated_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "faculty": {
+    "columns": [
+      {
+        "name": "faculty_code",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "full_name",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "email",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "password_hash",
+        "type": "TEXT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "department_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "departments.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "is_active",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "failed_login_attempts",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "locked_until",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "admins": {
+    "columns": [
+      {
+        "name": "username",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "password_hash",
+        "type": "TEXT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "role",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_active",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "failed_login_attempts",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "locked_until",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "device_registry": {
+    "columns": [
+      {
+        "name": "student_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "students.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "device_uuid",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "platform",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "app_version",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "is_active",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "registered_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "last_used_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "revoked_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "revoked_by",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "admins.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "restored_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "restored_by",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "admins.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "attendance_sessions": {
+    "columns": [
+      {
+        "name": "faculty_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "faculty.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "subject_name",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "class_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "classes.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "department_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "departments.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "classroom",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "semester",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "division",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "lecture_type",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_active",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_locked",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_broadcasting",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "started_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "expires_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "ended_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "current_token",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "token_generated_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "geofence_radius_meters",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "front_left_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_left_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_right_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_right_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_left_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_left_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_right_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_right_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "allowed_methods",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "attendance_records": {
+    "columns": [
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "attendance_sessions.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "student_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "students.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "attendance_method",
+        "type": "VARCHAR(20)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "device_uuid",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "marked_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR(7)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "accuracy",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "distance_from_classroom",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "inside_geofence",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "validation_mode",
+        "type": "VARCHAR(15)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "is_mock_location",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "token_used",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "fraud_logs": {
+    "columns": [
+      {
+        "name": "student_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "students.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "attendance_sessions.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "fraud_type",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "description",
+        "type": "TEXT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "device_uuid",
+        "type": "VARCHAR(255)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "ip_address",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "distance_meters",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "accuracy_meters",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "validation_mode",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "logged_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "audit_logs": {
+    "columns": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "actor_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "actor_role",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "action_type",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "entity_type",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "entity_id",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "details",
+        "type": "JSON",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "logged_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      }
+    ]
+  },
+  "notifications": {
+    "columns": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "user_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "title",
+        "type": "VARCHAR(200)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "message",
+        "type": "TEXT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "notification_type",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_read",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      }
+    ]
+  },
+  "classrooms": {
+    "columns": [
+      {
+        "name": "name",
+        "type": "VARCHAR(100)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "center_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "center_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "radius_meters",
+        "type": "INTEGER",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "front_left_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_left_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_right_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "front_right_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_left_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_left_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_right_latitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "back_right_longitude",
+        "type": "FLOAT",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "early_warning_alerts": {
+    "columns": [
+      {
+        "name": "student_id",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "students.id"
+        ],
+        "nullable": false
+      },
+      {
+        "name": "alert_type",
+        "type": "VARCHAR(50)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "severity",
+        "type": "VARCHAR(20)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "details",
+        "type": "JSONB",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "is_resolved",
+        "type": "BOOLEAN",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "resolved_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": true
+      },
+      {
+        "name": "resolved_by",
+        "type": "UUID",
+        "primary_key": false,
+        "foreign_keys": [
+          "admins.id"
+        ],
+        "nullable": true
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  },
+  "token_blocklist": {
+    "columns": [
+      {
+        "name": "jti",
+        "type": "VARCHAR(36)",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "expires_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "created_at",
+        "type": "DATETIME",
+        "primary_key": false,
+        "foreign_keys": [],
+        "nullable": false
+      },
+      {
+        "name": "id",
+        "type": "UUID",
+        "primary_key": true,
+        "foreign_keys": [],
+        "nullable": false
+      }
+    ]
+  }
+}

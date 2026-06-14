@@ -7,12 +7,13 @@ Endpoints for Phase 3 Attendance Engine.
 from typing import Tuple
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 import io
+from app.core.rate_limit import limiter
 
-from app.api.auth.dependencies import get_current_user, require_faculty, require_student
+from app.api.auth.dependencies import get_current_user, require_faculty, require_student, require_roles
 from app.db.session import get_db
 from app.schemas.attendance import (
     AbsentStudentsResponse,
@@ -152,10 +153,11 @@ async def stop_broadcast(
 )
 async def get_live_session_stats(
     session_id: UUID,
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    current_user: Tuple[UUID, str] = Depends(require_roles("FACULTY", "ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
-    faculty_id, _ = current_user
+    user_id, role = current_user
+    faculty_id = user_id if role == "FACULTY" else None
     data = await AttendanceService.get_live_session_stats(
         db=db,
         session_id=session_id,
@@ -193,10 +195,11 @@ async def get_session_report(
 )
 async def get_session_absent(
     session_id: UUID,
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    current_user: Tuple[UUID, str] = Depends(require_roles("FACULTY", "ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
-    faculty_id, _ = current_user
+    user_id, role = current_user
+    faculty_id = user_id if role == "FACULTY" else None
     data = await AttendanceService.get_absent_students(
         db=db, session_id=session_id, faculty_id=faculty_id
     )
@@ -211,10 +214,11 @@ async def get_session_absent(
 )
 async def get_session_fraud_logs(
     session_id: UUID,
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    current_user: Tuple[UUID, str] = Depends(require_roles("FACULTY", "ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
-    faculty_id, _ = current_user
+    user_id, role = current_user
+    faculty_id = user_id if role == "FACULTY" else None
     data = await AttendanceService.get_session_fraud_logs(
         db=db,
         session_id=session_id,
@@ -325,12 +329,14 @@ async def get_faculty_student_history(
     current_user: Tuple[UUID, str] = Depends(require_faculty),
     db: AsyncSession = Depends(get_db),
 ):
+    faculty_id, _ = current_user
     # Reuse student history logic
     data, total = await AttendanceService.get_attendance_history(
         db=db,
         student_id=student_id,
         skip=skip,
         limit=limit,
+        faculty_id=faculty_id,
     )
     return AttendanceHistoryResponse(data=data, total=total)
 
@@ -345,7 +351,9 @@ async def get_faculty_student_history(
     summary="Mark Attendance",
     description="Submit an attendance token to mark attendance (Student only).",
 )
+@limiter.limit("3/minute")
 async def mark_attendance(
+    request: Request,
     body: MarkAttendanceRequest,
     current_user: Tuple[UUID, str] = Depends(require_student),
     db: AsyncSession = Depends(get_db),

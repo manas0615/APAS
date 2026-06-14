@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,6 +27,9 @@ class AttendanceSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ForeignKey("faculty.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
+    )
+    subject_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("subjects.id"), nullable=True
     )
     subject_name: Mapped[str] = mapped_column(String(255), nullable=False)
     class_id: Mapped[Optional[uuid.UUID]] = mapped_column(
@@ -100,6 +103,7 @@ class AttendanceSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     records = relationship("AttendanceRecord", back_populates="session", lazy="selectin")
     department = relationship("Department", lazy="joined")
     class_ = relationship("Class", lazy="joined")
+    subject = relationship("Subject", lazy="joined")
 
     @property
     def department_name(self) -> Optional[str]:
