@@ -12,7 +12,7 @@ from app.core.exceptions import (
     UserNotFoundError,
 )
 from app.core.logging import get_logger
-from app.core.security import create_access_token, create_refresh_token, verify_password
+from app.core.security import create_access_token, create_refresh_token, verify_password, hash_password
 from app.models.admin import Admin
 from app.models.faculty import Faculty
 from app.models.student import Student
