@@ -155,7 +155,7 @@ class AdminService:
     async def create_faculty(
         db: AsyncSession,
         data: CreateFacultyRequest,
-    ) -> FacultyOut:
+    ) -> tuple[FacultyOut, str]:
         """
         Create a new faculty account.
 
@@ -217,7 +217,7 @@ class AdminService:
             },
         )
 
-        return FacultyOut.model_validate(faculty)
+        return FacultyOut.model_validate(faculty), temporary_password
 
     # ── List Students ──────────────────────────────────
 
