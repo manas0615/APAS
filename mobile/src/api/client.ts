@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/authStore';
 
 export const apiClient = axios.create({
   baseURL: env.API_URL,
-  timeout: 10000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
