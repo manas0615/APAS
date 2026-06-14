@@ -395,6 +395,36 @@ class AdminService:
         return data
 
     @staticmethod
+    async def bulk_delete_students(db: AsyncSession, ids: list[UUID]) -> int:
+        from sqlalchemy import delete
+        result = await db.execute(delete(Student).where(Student.id.in_(ids)))
+        await db.commit()
+        return result.rowcount
+
+    @staticmethod
+    async def bulk_delete_faculty(db: AsyncSession, ids: list[UUID]) -> int:
+        from sqlalchemy import delete
+        result = await db.execute(delete(Faculty).where(Faculty.id.in_(ids)))
+        await db.commit()
+        return result.rowcount
+
+    @staticmethod
+    async def bulk_delete_classes(db: AsyncSession, ids: list[UUID]) -> int:
+        from sqlalchemy import delete
+        from app.models.class_ import Class
+        result = await db.execute(delete(Class).where(Class.id.in_(ids)))
+        await db.commit()
+        return result.rowcount
+
+    @staticmethod
+    async def bulk_delete_subjects(db: AsyncSession, ids: list[UUID]) -> int:
+        from sqlalchemy import delete
+        from app.models.subject import Subject
+        result = await db.execute(delete(Subject).where(Subject.id.in_(ids)))
+        await db.commit()
+        return result.rowcount
+
+    @staticmethod
     async def bulk_import_students(db: AsyncSession, csv_content: str) -> dict:
         import csv
         import io

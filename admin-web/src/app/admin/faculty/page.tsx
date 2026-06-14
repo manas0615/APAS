@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, UserX, Plus, Edit, ShieldAlert, GraduationCap, BookOpen, KeyRound, CheckCircle2, Copy, Download, Printer } from 'lucide-react';
+import { Users, UserCheck, UserX, Plus, Edit, ShieldAlert, GraduationCap, BookOpen, KeyRound, CheckCircle2, Copy, Download, Printer, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { printCredentialSlip } from '@/utils/printCredentialSlip';
 import { CreateFacultyModal } from './CreateFacultyModal';
@@ -45,6 +45,7 @@ export default function FacultyPage() {
   // Bulk State
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [bulkSuccessData, setBulkSuccessData] = useState<{
     title: string;
     data: any[];
@@ -131,6 +132,16 @@ export default function FacultyPage() {
       toast.success('Bulk passwords reset successfully');
     },
     onError: () => toast.error('Failed to reset bulk passwords')
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (userIds: string[]) => adminService.bulkDeleteFaculty(userIds),
+    onSuccess: (res: any) => {
+      setRowSelection({});
+      queryClient.invalidateQueries({ queryKey: ['faculty'] });
+      toast.success(`Successfully deleted ${res.deleted_count} faculty members`);
+    },
+    onError: () => toast.error('Failed to bulk delete faculty')
   });
 
   const importMutation = useMutation({
@@ -235,6 +246,11 @@ export default function FacultyPage() {
             }} disabled={bulkResetMutation.isPending}>
               <KeyRound className="h-4 w-4 mr-2" />
               Reset {Object.keys(rowSelection).filter(k => rowSelection[k]).length} Passwords
+            </Button>
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="destructive" onClick={() => setIsBulkDeleteOpen(true)}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete Selected
             </Button>
           )}
           {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
@@ -345,6 +361,21 @@ export default function FacultyPage() {
         confirmText="Reset Password"
         variant="destructive"
         isLoading={resetPasswordMutation.isPending}
+      />
+
+      <ConfirmationDialog
+        isOpen={isBulkDeleteOpen}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => {
+          const selectedIds = Object.keys(rowSelection).filter(k => rowSelection[k]);
+          bulkDeleteMutation.mutate(selectedIds);
+          setIsBulkDeleteOpen(false);
+        }}
+        title="Bulk Delete Faculty"
+        description={`Are you sure you want to permanently delete ${Object.keys(rowSelection).filter(k => rowSelection[k]).length} selected faculty members? This action cannot be undone and will erase all their related records.`}
+        confirmText="Delete Selected"
+        variant="destructive"
+        isLoading={bulkDeleteMutation.isPending}
       />
 
       <Dialog open={!!resetPasswordSlipData} onOpenChange={(open) => !open && setResetPasswordSlipData(null)}>

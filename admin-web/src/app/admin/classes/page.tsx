@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { CreateClassModal } from './CreateClassModal';
 import { EditClassModal } from './EditClassModal';
 import { ViewClassStudentsModal } from './ViewClassStudentsModal';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function ClassesPage() {
   const queryClient = useQueryClient();
@@ -24,9 +25,11 @@ export default function ClassesPage() {
   const [departmentId, setDepartmentId] = useState('all');
   const [semesterFilter, setSemesterFilter] = useState('all');
   const [academicYearFilter, setAcademicYearFilter] = useState('all');
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   
   // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [editClass, setEditClass] = useState<any>(null);
   const [deleteClass, setDeleteClass] = useState<any>(null);
   const [viewStudentsClass, setViewStudentsClass] = useState<any>(null);
@@ -86,8 +89,37 @@ export default function ClassesPage() {
     }
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => adminService.bulkDeleteClasses(ids),
+    onSuccess: (res: any) => {
+      setRowSelection({});
+      queryClient.invalidateQueries({ queryKey: ['classes'] });
+      toast.success(`Successfully deleted ${res.deleted_count} classes`);
+    },
+    onError: () => toast.error('Failed to bulk delete classes')
+  });
+
   // Table Columns
   const columns = [
+    {
+      id: 'select',
+      header: ({ table }: any) => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected()}
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }: any) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
     { 
       accessorKey: 'display_name', 
       header: 'Class Name',
@@ -156,10 +188,23 @@ export default function ClassesPage() {
           <h2 className="text-2xl font-bold tracking-tight">Classes</h2>
           <p className="text-muted-foreground">Manage academic classes and divisions.</p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add Class
-        </Button>
+        <div className="flex items-center gap-2">
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="destructive" onClick={() => setIsBulkDeleteOpen(true)}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete Selected
+            </Button>
+          )}
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="ghost" className="text-slate-500" onClick={() => setRowSelection({})}>
+              Clear
+            </Button>
+          )}
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Add Class
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -250,6 +295,9 @@ export default function ClassesPage() {
             pagination={pagination}
             onPaginationChange={setPagination}
             isLoading={isLoadingClasses}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            getRowId={(row: any) => row.id}
           />
         </CardContent>
       </Card>
@@ -287,6 +335,21 @@ export default function ClassesPage() {
         confirmText="Delete"
         variant="destructive"
         isLoading={deleteMutation.isPending}
+      />
+
+      <ConfirmationDialog
+        isOpen={isBulkDeleteOpen}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => {
+          const selectedIds = Object.keys(rowSelection).filter(k => rowSelection[k]);
+          bulkDeleteMutation.mutate(selectedIds);
+          setIsBulkDeleteOpen(false);
+        }}
+        title="Bulk Delete Classes"
+        description={`Are you sure you want to permanently delete ${Object.keys(rowSelection).filter(k => rowSelection[k]).length} selected classes? This action cannot be undone and will erase all related records.`}
+        confirmText="Delete Selected"
+        variant="destructive"
+        isLoading={bulkDeleteMutation.isPending}
       />
     </div>
   );

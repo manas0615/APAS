@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Plus, Edit, Trash2 } from 'lucide-react';
 import { CreateSubjectModal } from './CreateSubjectModal';
 import { EditSubjectModal } from './EditSubjectModal';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 
 export default function SubjectsPage() {
@@ -21,9 +22,11 @@ export default function SubjectsPage() {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('all');
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   
   // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [editSubject, setEditSubject] = useState<any>(null);
   const [deleteSubject, setDeleteSubject] = useState<any>(null);
 
@@ -61,8 +64,37 @@ export default function SubjectsPage() {
     onError: () => toast.error('Failed to delete subject')
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => adminService.bulkDeleteSubjects(ids),
+    onSuccess: (res: any) => {
+      setRowSelection({});
+      queryClient.invalidateQueries({ queryKey: ['subjects'] });
+      toast.success(`Successfully deleted ${res.deleted_count} subjects`);
+    },
+    onError: () => toast.error('Failed to bulk delete subjects')
+  });
+
   // Table Columns
   const columns = [
+    {
+      id: 'select',
+      header: ({ table }: any) => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected()}
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }: any) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
     { accessorKey: 'subject_code', header: 'Subject Code' },
     { accessorKey: 'subject_name', header: 'Subject Name' },
     {
@@ -98,10 +130,23 @@ export default function SubjectsPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Subject Management</h1>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Subject
-        </Button>
+        <div className="flex items-center gap-2">
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="destructive" onClick={() => setIsBulkDeleteOpen(true)}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete Selected
+            </Button>
+          )}
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="ghost" className="text-slate-500" onClick={() => setRowSelection({})}>
+              Clear
+            </Button>
+          )}
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Subject
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -139,8 +184,11 @@ export default function SubjectsPage() {
         data={subjectsList} 
         pageCount={pageCount} 
         pagination={pagination} 
-        setPagination={setPagination} 
+        onPaginationChange={setPagination} 
         isLoading={isLoadingSubjects} 
+        rowSelection={rowSelection}
+        onRowSelectionChange={setRowSelection}
+        getRowId={(row: any) => row.id}
       />
 
       {/* Modals */}
@@ -166,6 +214,21 @@ export default function SubjectsPage() {
         variant="destructive"
         confirmText="Delete"
         isLoading={deleteMutation.isPending}
+      />
+
+      <ConfirmationDialog 
+        isOpen={isBulkDeleteOpen}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => {
+          const selectedIds = Object.keys(rowSelection).filter(k => rowSelection[k]);
+          bulkDeleteMutation.mutate(selectedIds);
+          setIsBulkDeleteOpen(false);
+        }}
+        title="Bulk Delete Subjects"
+        description={`Are you sure you want to permanently delete ${Object.keys(rowSelection).filter(k => rowSelection[k]).length} selected subjects? This action cannot be undone.`}
+        variant="destructive"
+        confirmText="Delete Selected"
+        isLoading={bulkDeleteMutation.isPending}
       />
     </div>
   );

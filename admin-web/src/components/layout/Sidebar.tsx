@@ -73,11 +73,6 @@ const NAVIGATION = [
       { name: 'My Profile', href: '/admin/profile', icon: Settings }
     ]
   },
-  {
-    section: 'Settings',
-    items: [
-      { name: 'Settings', href: '/admin/settings', icon: Settings }
-    ]
   }
 ];
 

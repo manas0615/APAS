@@ -111,6 +111,15 @@ class BulkResetResult(BaseModel):
     identifier: str # PRN or Faculty Code
     temporary_password: str
 
+class BulkDeleteRequest(BaseModel):
+    """POST /admin/.../bulk-delete — request body."""
+    ids: list[UUID]
+
+class BulkDeleteResponse(BaseModel):
+    success: bool = True
+    message: str = "Deleted successfully"
+    deleted_count: int
+
 class BulkResetResponse(BaseModel):
     success: bool = True
     message: str = "Passwords reset successfully"

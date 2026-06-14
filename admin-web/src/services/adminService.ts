@@ -31,6 +31,10 @@ export const adminService = {
     const response = await apiClient.post('/api/v1/admin/students/bulk-reset', { user_ids: userIds });
     return response.data;
   },
+  bulkDeleteStudents: async (ids: string[]): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/students/bulk-delete', { ids });
+    return response.data;
+  },
   importStudents: async (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -63,6 +67,10 @@ export const adminService = {
     const response = await apiClient.post('/api/v1/admin/faculty/bulk-reset', { user_ids: userIds });
     return response.data;
   },
+  bulkDeleteFaculty: async (ids: string[]): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/faculty/bulk-delete', { ids });
+    return response.data;
+  },
   importFaculty: async (file: File): Promise<any> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -85,6 +93,10 @@ export const adminService = {
   },
   deleteSubject: async (id: string): Promise<any> => {
     const response = await apiClient.delete(`/api/v1/admin/subjects/${id}`);
+    return response.data;
+  },
+  bulkDeleteSubjects: async (ids: string[]): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/subjects/bulk-delete', { ids });
     return response.data;
   },
 
@@ -121,6 +133,10 @@ export const adminService = {
   },
   deleteClass: async (id: string): Promise<any> => {
     const response = await apiClient.delete(`/api/v1/admin/classes/${id}`);
+    return response.data;
+  },
+  bulkDeleteClasses: async (ids: string[]): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/classes/bulk-delete', { ids });
     return response.data;
   },
   getClassStudents: async (classId: string): Promise<any> => {

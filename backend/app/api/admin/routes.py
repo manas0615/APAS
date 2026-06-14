@@ -38,6 +38,8 @@ from app.schemas.admin import (
     BulkResetRequest,
     BulkResetResponse,
     BulkImportResponse,
+    BulkDeleteRequest,
+    BulkDeleteResponse,
 )
 from app.schemas.attendance import SessionHistoryPaginatedResponse, SessionReportResponse
 from app.services.admin_service import AdminService
@@ -99,6 +101,19 @@ async def bulk_import_students(
     csv_content = content.decode("utf-8")
     result = await AdminService.bulk_import_students(db, csv_content)
     return BulkImportResponse(**result)
+
+@router.post(
+    "/students/bulk-delete",
+    response_model=BulkDeleteResponse,
+    summary="Bulk Delete Students",
+)
+async def bulk_delete_students(
+    body: BulkDeleteRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await AdminService.bulk_delete_students(db, body.ids)
+    return BulkDeleteResponse(deleted_count=count)
 
 @router.put(
     "/students/{student_id}",
@@ -245,7 +260,20 @@ async def delete_class(
         )
     except ValueError as e:
         from fastapi import HTTPException, status
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+@router.post(
+    "/classes/bulk-delete",
+    response_model=BulkDeleteResponse,
+    summary="Bulk Delete Classes",
+)
+async def bulk_delete_classes(
+    body: BulkDeleteRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await AdminService.bulk_delete_classes(db, body.ids)
+    return BulkDeleteResponse(deleted_count=count)
 
 @router.get(
     "/classes/{class_id}/students",
@@ -414,6 +442,19 @@ async def bulk_import_faculty(
     csv_content = content.decode("utf-8")
     result = await AdminService.bulk_import_faculty(db, csv_content)
     return BulkImportResponse(**result)
+
+@router.post(
+    "/faculty/bulk-delete",
+    response_model=BulkDeleteResponse,
+    summary="Bulk Delete Faculty",
+)
+async def bulk_delete_faculty(
+    body: BulkDeleteRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await AdminService.bulk_delete_faculty(db, body.ids)
+    return BulkDeleteResponse(deleted_count=count)
 
 @router.put(
     "/faculty/{faculty_id}",
@@ -760,6 +801,19 @@ async def delete_subject(
         await SubjectService.delete_subject(db, subject_id)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+@router.post(
+    "/subjects/bulk-delete",
+    response_model=BulkDeleteResponse,
+    summary="Bulk Delete Subjects",
+)
+async def bulk_delete_subjects(
+    body: BulkDeleteRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await AdminService.bulk_delete_subjects(db, body.ids)
+    return BulkDeleteResponse(deleted_count=count)
 
 @router.post(
     "/faculty/{faculty_id}/subjects",
