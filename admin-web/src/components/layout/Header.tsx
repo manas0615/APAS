@@ -5,6 +5,8 @@ import { authService } from '@/services/authService';
 import { Bell, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+import Link from 'next/link';
+
 export function Header() {
   const { user, logout } = useAuthStore();
   const router = useRouter();
@@ -22,10 +24,10 @@ export function Header() {
       </div>
 
       <div className="flex items-center space-x-6">
-        <button className="text-slate-500 hover:text-slate-700 relative">
+        <Link href="/admin/notifications" className="text-slate-500 hover:text-slate-700 relative">
           <Bell className="h-5 w-5" />
           <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full"></span>
-        </button>
+        </Link>
 
         <div className="flex items-center space-x-3">
           <div className="flex flex-col text-right">

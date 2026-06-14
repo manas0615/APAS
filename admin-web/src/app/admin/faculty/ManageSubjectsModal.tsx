@@ -17,7 +17,7 @@ export function ManageSubjectsModal({ isOpen, onClose, faculty }: ManageSubjects
   // Queries
   const { data: allSubjectsData, isLoading: isLoadingAll } = useQuery({
     queryKey: ['subjects', 'all'],
-    queryFn: () => adminService.getSubjects({ limit: 1000 }), // Fetch all subjects
+    queryFn: () => adminService.getSubjects({ limit: 500 }), // Fetch all subjects
     enabled: isOpen,
   });
 

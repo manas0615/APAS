@@ -118,7 +118,7 @@ async def run_seeder():
                         email=f"{s_id.lower()}@student.edu",
                         department_id=target_class.department_id,
                         class_id=target_class.id,
-                        semester=target_class.semester,
+                        legacy_semester=target_class.semester,
                         phone_number=f"9999999{i:03d}",
                         password_hash=get_password_hash("Student123"),
                         is_active=True

@@ -178,10 +178,22 @@ async def logout(
             payload = decode_access_token(credentials.credentials)
             jti = payload.get("jti")
             exp = payload.get("exp")
+            user_id = payload.get("sub")
+            role = payload.get("role", "UNKNOWN")
             if jti and exp:
                 expires_at = datetime.fromtimestamp(exp, tz=timezone.utc)
                 block = TokenBlocklist(jti=jti, expires_at=expires_at)
                 db.add(block)
+                
+                # Log the logout audit
+                if user_id:
+                    from app.services.governance_service import GovernanceService
+                    import uuid
+                    try:
+                        actor_id = uuid.UUID(user_id)
+                        await GovernanceService.log_audit(db=db, action_type="LOGOUT", actor_id=actor_id, actor_role=role)
+                    except ValueError:
+                        pass
         except JWTError:
             pass
 

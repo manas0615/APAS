@@ -25,7 +25,9 @@ export function FilterBar({ options, value, onChange, placeholder = 'Filter...',
     <div className={className}>
       <Select value={value} onValueChange={(val) => val && onChange(val)}>
         <SelectTrigger className="bg-white min-w-[180px]">
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder}>
+            {value === 'all' ? 'All' : (options.find(opt => opt.value === value)?.label || placeholder)}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All</SelectItem>

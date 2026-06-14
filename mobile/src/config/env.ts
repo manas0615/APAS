@@ -1,5 +1,5 @@
 const ENV = {
-  API_URL: 'http://192.168.1.6:8000/api/v1',
+  API_URL: 'https://apas-udcb.onrender.com/api/v1',
 };
 
 export default ENV;
