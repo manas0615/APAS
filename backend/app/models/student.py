@@ -59,5 +59,9 @@ class Student(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     devices = relationship("DeviceRegistry", back_populates="student", lazy="selectin")
     class_ = relationship("Class", lazy="joined")
 
+    @property
+    def semester(self) -> int:
+        return self.legacy_semester
+
     def __repr__(self) -> str:
         return f"<Student prn={self.prn} name={self.full_name}>"
