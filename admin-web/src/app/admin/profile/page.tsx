@@ -276,7 +276,7 @@ export default function ProfilePage() {
         title="WARNING: Factory Reset"
         description="You are about to wipe the entire database. This action is IRREVERSIBLE. Are you absolutely sure you want to proceed to the final step?"
         confirmText="Yes, I understand"
-        isDestructive={true}
+        variant="destructive"
       />
 
       {/* Second Confirmation Modal with Password */}

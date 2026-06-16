@@ -307,7 +307,7 @@ export default function SessionsPage() {
         title="Delete Selected Sessions"
         description={`Are you sure you want to delete ${Object.keys(rowSelection).filter(k => rowSelection[k]).length} sessions? This action cannot be undone.`}
         confirmText="Delete Sessions"
-        isDestructive={true}
+        variant="destructive"
       />
     </div>
   );
