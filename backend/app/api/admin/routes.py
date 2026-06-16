@@ -474,23 +474,6 @@ async def bulk_delete_faculty(
     except IntegrityError:
         raise HTTPException(status_code=400, detail="Cannot delete one or more selected faculty members because they are connected to existing classes or subjects.")
 
-@router.delete(
-    "/faculty/{faculty_id}/subjects/{subject_id}",
-    status_code=204,
-    summary="Unassign Subject from Faculty",
-)
-async def unassign_faculty_subject(
-    faculty_id: UUID,
-    subject_id: UUID,
-    current_user: Tuple[UUID, str] = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        await SubjectService.unassign_subject(db, faculty_id, subject_id)
-    except ValueError as e:
-        from fastapi import HTTPException, status
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-
 @router.post(
     "/sessions/bulk-delete",
     response_model=BulkDeleteResponse,
