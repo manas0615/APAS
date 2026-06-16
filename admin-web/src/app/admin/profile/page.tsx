@@ -58,7 +58,7 @@ export default function ProfilePage() {
       setIsResetSecondModalOpen(false);
       setResetPassword('');
       setTimeout(() => {
-        window.location.href = '/admin'; // Reloads the app from scratch
+        window.location.href = '/admin/dashboard'; // Reloads the app from scratch
       }, 2000);
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Failed to complete Factory Reset');
