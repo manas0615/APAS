@@ -150,7 +150,7 @@ export const adminService = {
     return response.data;
   },
   revokeDevice: async (id: string): Promise<any> => {
-    const response = await apiClient.delete(`/api/v1/admin/devices/${id}`);
+    const response = await apiClient.post(`/api/v1/admin/devices/${id}/revoke`);
     return response.data;
   },
   restoreDevice: async (id: string): Promise<any> => {
@@ -165,6 +165,10 @@ export const adminService = {
   },
   getSessionDetails: async (id: string): Promise<any> => {
     const response = await apiClient.get(`/api/v1/admin/sessions/${id}`);
+    return response.data;
+  },
+  bulkDeleteSessions: async (ids: string[]): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/sessions/bulk-delete', { ids });
     return response.data;
   },
   getSessionLive: async (id: string): Promise<any> => {
@@ -185,4 +189,12 @@ export const adminService = {
     const response = await apiClient.get('/api/v1/admin/audit-logs', { params });
     return response.data;
   },
+
+  // System
+  factoryReset: async (password: string): Promise<any> => {
+    const response = await apiClient.post('/api/v1/admin/system/factory-reset', { password });
+    return response.data;
+  }
 };
+
+export default adminService;

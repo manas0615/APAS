@@ -472,6 +472,75 @@ async def bulk_delete_faculty(
     except IntegrityError:
         raise HTTPException(status_code=400, detail="Cannot delete one or more selected faculty members because they are connected to existing classes or subjects.")
 
+@router.delete(
+    "/faculty/{faculty_id}/subjects/{subject_id}",
+    status_code=204,
+    summary="Unassign Subject from Faculty",
+)
+async def unassign_faculty_subject(
+    faculty_id: UUID,
+    subject_id: UUID,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        await SubjectService.unassign_subject(db, faculty_id, subject_id)
+    except ValueError as e:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+@router.post(
+    "/sessions/bulk-delete",
+    response_model=BulkDeleteResponse,
+    summary="Bulk Delete Sessions",
+)
+async def bulk_delete_sessions(
+    body: BulkDeleteRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    from sqlalchemy.exc import IntegrityError
+    try:
+        count = await AdminService.bulk_delete_sessions(db, body.ids)
+        return BulkDeleteResponse(deleted_count=count)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Cannot delete one or more selected sessions due to existing constraints.")
+
+@router.post(
+    "/system/factory-reset",
+    response_model=FactoryResetResponse,
+    summary="Factory Reset Database",
+    description="Danger! Wipes all data except admin and department records.",
+)
+async def factory_reset(
+    body: FactoryResetRequest,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    admin_id, admin_role = current_user
+    # Verify the password
+    from sqlalchemy import select
+    from app.models.admin import Admin
+    import bcrypt
+
+    query = select(Admin).where(Admin.id == admin_id)
+    result = await db.execute(query)
+    admin_user = result.scalar_one_or_none()
+
+    if not admin_user:
+        raise HTTPException(status_code=404, detail="Admin not found")
+        
+    try:
+        if not bcrypt.checkpw(body.password.encode("utf-8"), admin_user.password_hash.encode("utf-8")):
+            raise HTTPException(status_code=401, detail="Incorrect password")
+    except ValueError:
+        # Invalid hash format
+        raise HTTPException(status_code=401, detail="Incorrect password")
+
+    # Proceed with factory reset
+    await AdminService.factory_reset(db, admin_id)
+    return FactoryResetResponse()
+
 @router.put(
     "/faculty/{faculty_id}",
     response_model=FacultyOut,

@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Eye, EyeOff, UserCircle } from 'lucide-react';
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 
 const changePasswordSchema = z.object({
   current_password: z.string().min(1, 'Current password is required'),
@@ -39,9 +40,32 @@ export default function ProfilePage() {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  const [isResetFirstModalOpen, setIsResetFirstModalOpen] = useState(false);
+  const [isResetSecondModalOpen, setIsResetSecondModalOpen] = useState(false);
+  const [resetPassword, setResetPassword] = useState('');
+  const [isResetting, setIsResetting] = useState(false);
+
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
   });
+
+  const handleFactoryReset = async () => {
+    try {
+      setIsResetting(true);
+      const { adminService } = await import('@/services/adminService');
+      await adminService.factoryReset(resetPassword);
+      toast.success('Factory Reset completed successfully. Redirecting...', { duration: 5000 });
+      setIsResetSecondModalOpen(false);
+      setResetPassword('');
+      setTimeout(() => {
+        window.location.href = '/admin'; // Reloads the app from scratch
+      }, 2000);
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || 'Failed to complete Factory Reset');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   const fetchProfile = async () => {
     try {
@@ -214,6 +238,93 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      <div className="pt-8">
+        <Card className="border-red-200">
+          <CardHeader className="bg-red-50/50 rounded-t-xl border-b border-red-100">
+            <CardTitle className="text-red-700 flex items-center gap-2">
+              <span className="bg-red-100 p-1 rounded">⚠️</span> Danger Zone
+            </CardTitle>
+            <CardDescription className="text-red-600">
+              Irreversible, destructive actions that affect the entire system.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Factory Reset Database</h3>
+                <p className="text-sm text-slate-500">
+                  Permanently delete all Students, Faculty, Classes, Subjects, Devices, Sessions, and Audit Logs. Only Admin accounts and Departments will remain.
+                </p>
+              </div>
+              <Button variant="destructive" onClick={() => setIsResetFirstModalOpen(true)}>
+                Factory Reset
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* First Confirmation Modal */}
+      <ConfirmationDialog 
+        isOpen={isResetFirstModalOpen}
+        onClose={() => setIsResetFirstModalOpen(false)}
+        onConfirm={() => {
+          setIsResetFirstModalOpen(false);
+          setTimeout(() => setIsResetSecondModalOpen(true), 150);
+        }}
+        title="WARNING: Factory Reset"
+        description="You are about to wipe the entire database. This action is IRREVERSIBLE. Are you absolutely sure you want to proceed to the final step?"
+        confirmText="Yes, I understand"
+        isDestructive={true}
+      />
+
+      {/* Second Confirmation Modal with Password */}
+      {isResetSecondModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-6">
+              <h2 className="text-xl font-bold text-slate-900 mb-2">Final Confirmation</h2>
+              <p className="text-sm text-slate-500 mb-6">
+                To confirm the permanent deletion of all operational data, please enter your admin password.
+              </p>
+              
+              <div className="space-y-4 mb-6">
+                <div className="space-y-2">
+                  <Label htmlFor="reset_password">Admin Password</Label>
+                  <Input 
+                    id="reset_password" 
+                    type="password" 
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    placeholder="Enter your password"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setIsResetSecondModalOpen(false);
+                    setResetPassword('');
+                  }}
+                  disabled={isResetting}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  variant="destructive" 
+                  onClick={handleFactoryReset}
+                  disabled={!resetPassword || isResetting}
+                >
+                  {isResetting ? 'Wiping Database...' : 'Confirm Factory Reset'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

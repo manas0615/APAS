@@ -128,6 +128,13 @@ class BulkDeleteResponse(BaseModel):
     message: str = "Deleted successfully"
     deleted_count: int
 
+class FactoryResetRequest(BaseModel):
+    password: str
+
+class FactoryResetResponse(BaseModel):
+    success: bool = True
+    message: str = "Factory reset completed successfully"
+
 class BulkResetResponse(BaseModel):
     success: bool = True
     message: str = "Passwords reset successfully"

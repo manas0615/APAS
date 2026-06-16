@@ -425,6 +425,56 @@ class AdminService:
         return result.rowcount
 
     @staticmethod
+    async def bulk_delete_sessions(db: AsyncSession, ids: list[UUID]) -> int:
+        from sqlalchemy import delete
+        from app.models.attendance_session import AttendanceSession
+        result = await db.execute(delete(AttendanceSession).where(AttendanceSession.id.in_(ids)))
+        await db.commit()
+        return result.rowcount
+
+    @staticmethod
+    async def factory_reset(db: AsyncSession, admin_id: UUID) -> None:
+        """
+        Wipes ALL data except Admins and Departments.
+        Logs the audit event.
+        """
+        import logging
+        from sqlalchemy import text
+        logger = logging.getLogger(__name__)
+
+        # Truncate all tables except admin and departments
+        tables_to_truncate = [
+            "audit_logs",
+            "attendance_records",
+            "attendance_sessions",
+            "device_registry",
+            "faculty_subjects",
+            "subjects",
+            "classes",
+            "students",
+            "faculty"
+        ]
+
+        logger.warning(f"FACTORY RESET initiated by admin {admin_id}")
+
+        for table in tables_to_truncate:
+            await db.execute(text(f"TRUNCATE TABLE {table} CASCADE;"))
+            
+        await db.commit()
+
+        # Log this catastrophic event
+        from app.services.governance_service import GovernanceService
+        await GovernanceService.log_audit(
+            db=db,
+            action_type="FACTORY_RESET",
+            actor_id=admin_id,
+            actor_role="ADMIN",
+            entity_type="System",
+            entity_id="ALL",
+            details={"warning": "All operational data was permanently deleted."}
+        )
+
+    @staticmethod
     async def bulk_import_students(db: AsyncSession, csv_content: str) -> dict:
         import csv
         import io

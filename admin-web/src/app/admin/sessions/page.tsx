@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { adminService } from '@/services/adminService';
 import { DataTable } from '@/components/shared/DataTable';
@@ -9,9 +9,11 @@ import { SearchBar } from '@/components/shared/SearchBar';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, CalendarClock } from 'lucide-react';
+import { FileText, CalendarClock, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/hooks/useDebounce';
+import { toast } from 'react-hot-toast';
+import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 
 export default function SessionsPage() {
   const router = useRouter();
@@ -23,13 +25,26 @@ export default function SessionsPage() {
   const [classId, setClassId] = useState('all');
   const [semester, setSemester] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
 
   const debouncedSearch = useDebounce(search, 500);
+
+  const { data: departmentsResponse } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => adminService.getDepartments(),
+  });
+
+  const { data: classesResponse } = useQuery({
+    queryKey: ['classes'],
+    queryFn: () => adminService.getClasses(),
+  });
 
   // Queries
   const { data: sessionsData, isLoading } = useQuery({
     queryKey: ['admin-sessions', pagination, debouncedSearch, departmentId, classId, semester, statusFilter],
-    queryFn: () => adminService.getSessionsHistory({
+    queryFn: () => adminService.getSessionHistory({
       page: pagination.pageIndex + 1,
       page_size: pagination.pageSize,
       search: debouncedSearch || undefined,
@@ -48,6 +63,20 @@ export default function SessionsPage() {
   const { data: classesResponse } = useQuery({
     queryKey: ['classes'],
     queryFn: () => adminService.getClasses(),
+  });
+
+  const queryClient = useQueryClient();
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) => adminService.bulkDeleteSessions(ids),
+    onSuccess: (res) => {
+      setRowSelection({});
+      queryClient.invalidateQueries({ queryKey: ['admin-sessions'] });
+      toast.success(`Successfully deleted ${res.deleted_count} sessions`);
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.detail || 'Failed to bulk delete sessions';
+      toast.error(message);
+    }
   });
 
   const departments = departmentsResponse?.data || [];
@@ -188,6 +217,45 @@ export default function SessionsPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <CardTitle>Session History</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
+              {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+                <Button variant="destructive" onClick={() => setIsBulkDeleteOpen(true)}>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Selected
+                </Button>
+              )}
+              {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+                <Button variant="ghost" className="text-slate-500" onClick={() => setRowSelection({})}>
+                  Clear
+                </Button>
+              )}
+              {sessions.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
+                <Button variant="secondary" onClick={async () => {
+                  setIsSelectingAll(true);
+                  try {
+                    const response = await adminService.getSessionHistory({
+                      page: 1,
+                      page_size: 500,
+                      search: search || undefined,
+                      department_id: departmentId !== 'all' ? departmentId : undefined,
+                      class_id: classId !== 'all' ? classId : undefined,
+                      semester: semester !== 'all' ? parseInt(semester) : undefined,
+                      status: statusFilter !== 'all' ? statusFilter : undefined,
+                    });
+                    const newSelection: Record<string, boolean> = {};
+                    response.items.forEach((c: any) => {
+                      if (c.session_id) newSelection[c.session_id] = true;
+                    });
+                    setRowSelection(newSelection);
+                    toast.success(`Selected ${response.items.length} sessions`);
+                  } catch (e) {
+                    toast.error('Failed to select all sessions');
+                  } finally {
+                    setIsSelectingAll(false);
+                  }
+                }} disabled={isSelectingAll}>
+                  {isSelectingAll ? 'Selecting...' : 'Select All'}
+                </Button>
+              )}
               <SearchBar 
                 value={search} 
                 onChange={setSearch} 
@@ -227,11 +295,28 @@ export default function SessionsPage() {
             data={sessions}
             pageCount={pageCount}
             pagination={pagination}
-            setPagination={setPagination}
+            onPaginationChange={setPagination}
             isLoading={isLoading}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            getRowId={(row: any) => row.session_id}
           />
         </CardContent>
       </Card>
+      
+      <ConfirmationDialog 
+        isOpen={isBulkDeleteOpen}
+        onClose={() => setIsBulkDeleteOpen(false)}
+        onConfirm={() => {
+          const selectedIds = Object.keys(rowSelection).filter(k => rowSelection[k]);
+          bulkDeleteMutation.mutate(selectedIds);
+          setIsBulkDeleteOpen(false);
+        }}
+        title="Delete Selected Sessions"
+        description={`Are you sure you want to delete ${Object.keys(rowSelection).filter(k => rowSelection[k]).length} sessions? This action cannot be undone.`}
+        confirmText="Delete Sessions"
+        isDestructive={true}
+      />
     </div>
   );
 }
