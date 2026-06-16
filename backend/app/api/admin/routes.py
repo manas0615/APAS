@@ -40,6 +40,8 @@ from app.schemas.admin import (
     BulkImportResponse,
     BulkDeleteRequest,
     BulkDeleteResponse,
+    FactoryResetRequest,
+    FactoryResetResponse
 )
 from app.schemas.attendance import SessionHistoryPaginatedResponse, SessionReportResponse
 from app.services.admin_service import AdminService
