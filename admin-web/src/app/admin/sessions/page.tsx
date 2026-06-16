@@ -55,15 +55,7 @@ export default function SessionsPage() {
     }),
   });
 
-  const { data: departmentsResponse } = useQuery({
-    queryKey: ['departments'],
-    queryFn: () => adminService.getDepartments(),
-  });
 
-  const { data: classesResponse } = useQuery({
-    queryKey: ['classes'],
-    queryFn: () => adminService.getClasses(),
-  });
 
   const queryClient = useQueryClient();
   const bulkDeleteMutation = useMutation({
