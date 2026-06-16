@@ -136,13 +136,16 @@ export default function FacultyPage() {
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: (userIds: string[]) => adminService.bulkDeleteFaculty(userIds),
-    onSuccess: (res: any) => {
+    mutationFn: (ids: string[]) => adminService.bulkDeleteFaculty(ids),
+    onSuccess: (res) => {
       setRowSelection({});
       queryClient.invalidateQueries({ queryKey: ['faculty'] });
-      toast.success(`Successfully deleted ${res.deleted_count} faculty members`);
+      toast.success(`Successfully deleted ${res.deleted_count} faculty`);
     },
-    onError: () => toast.error('Failed to bulk delete faculty')
+    onError: (error: any) => {
+      const message = error.response?.data?.detail || 'Failed to bulk delete faculty';
+      toast.error(message);
+    }
   });
 
   const importMutation = useMutation({
@@ -266,7 +269,7 @@ export default function FacultyPage() {
               try {
                 const response = await adminService.getFaculty({
                   skip: 0,
-                  limit: 10000,
+                  limit: 500,
                   search: search || undefined,
                   department_id: departmentId !== 'all' ? departmentId : undefined,
                   is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',

@@ -96,7 +96,10 @@ export default function ClassesPage() {
       queryClient.invalidateQueries({ queryKey: ['classes'] });
       toast.success(`Successfully deleted ${res.deleted_count} classes`);
     },
-    onError: () => toast.error('Failed to bulk delete classes')
+    onError: (error: any) => {
+      const message = error.response?.data?.detail || 'Failed to bulk delete classes';
+      toast.error(message);
+    }
   });
 
   // Table Columns

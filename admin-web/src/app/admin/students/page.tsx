@@ -146,13 +146,16 @@ export default function StudentsPage() {
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: (userIds: string[]) => adminService.bulkDeleteStudents(userIds),
-    onSuccess: (res: any) => {
+    mutationFn: (ids: string[]) => adminService.bulkDeleteStudents(ids),
+    onSuccess: (res) => {
       setRowSelection({});
       queryClient.invalidateQueries({ queryKey: ['students'] });
       toast.success(`Successfully deleted ${res.deleted_count} students`);
     },
-    onError: () => toast.error('Failed to bulk delete students')
+    onError: (error: any) => {
+      const message = error.response?.data?.detail || 'Failed to bulk delete students';
+      toast.error(message);
+    }
   });
 
   const importMutation = useMutation({
@@ -282,7 +285,7 @@ export default function StudentsPage() {
               try {
                 const response = await adminService.getStudents({
                   skip: 0,
-                  limit: 10000,
+                  limit: 500,
                   search: search || undefined,
                   department_id: departmentId !== 'all' ? departmentId : undefined,
                   class_id: classId !== 'all' ? classId : undefined,

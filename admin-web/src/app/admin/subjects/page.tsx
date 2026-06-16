@@ -23,6 +23,7 @@ export default function SubjectsPage() {
   const [search, setSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('all');
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
   
   // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -71,7 +72,10 @@ export default function SubjectsPage() {
       queryClient.invalidateQueries({ queryKey: ['subjects'] });
       toast.success(`Successfully deleted ${res.deleted_count} subjects`);
     },
-    onError: () => toast.error('Failed to bulk delete subjects')
+    onError: (error: any) => {
+      const message = error.response?.data?.detail || 'Failed to bulk delete subjects';
+      toast.error(message);
+    }
   });
 
   // Table Columns
@@ -143,14 +147,28 @@ export default function SubjectsPage() {
             </Button>
           )}
           {subjectsList.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
-            <Button variant="secondary" onClick={() => {
-              const newSelection: Record<string, boolean> = {};
-              subjectsList.forEach((c: any) => {
-                if (c.id) newSelection[c.id] = true;
-              });
-              setRowSelection(newSelection);
-            }}>
-              Select All
+            <Button variant="secondary" onClick={async () => {
+              setIsSelectingAll(true);
+              try {
+                const response = await adminService.getSubjects({
+                  skip: 0,
+                  limit: 500,
+                  search: search || undefined,
+                  department_id: departmentId !== 'all' ? departmentId : undefined,
+                });
+                const newSelection: Record<string, boolean> = {};
+                response.data.forEach((c: any) => {
+                  if (c.id) newSelection[c.id] = true;
+                });
+                setRowSelection(newSelection);
+                toast.success(`Selected all ${response.data.length} subjects`);
+              } catch (e) {
+                toast.error('Failed to select all subjects');
+              } finally {
+                setIsSelectingAll(false);
+              }
+            }} disabled={isSelectingAll}>
+              {isSelectingAll ? 'Selecting...' : 'Select All'}
             </Button>
           )}
           <Button onClick={() => setIsCreateOpen(true)}>
