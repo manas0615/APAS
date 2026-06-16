@@ -252,7 +252,7 @@ export default function ClassesPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <SearchBar 
               value={search} 
-              onChange={setSearch} 
+              onChange={(val) => { setSearch(val); setPagination({ ...pagination, pageIndex: 0 }); }} 
               placeholder="Search classes..." 
               className="w-full md:w-72"
             />
@@ -260,29 +260,20 @@ export default function ClassesPage() {
               <FilterBar
                 placeholder="Department"
                 value={departmentId}
-                onChange={setDepartmentId}
-                options={[
-                  { label: 'All Departments', value: 'all' },
-                  ...deptOptions
-                ]}
+                onChange={(val) => { setDepartmentId(val); setPagination({ ...pagination, pageIndex: 0 }); }}
+                options={deptOptions}
               />
               <FilterBar
                 placeholder="Semester"
                 value={semesterFilter}
-                onChange={setSemesterFilter}
-                options={[
-                  { label: 'All Semesters', value: 'all' },
-                  ...semesterOptions
-                ]}
+                onChange={(val) => { setSemesterFilter(val); setPagination({ ...pagination, pageIndex: 0 }); }}
+                options={semesterOptions}
               />
               <FilterBar
                 placeholder="Academic Year"
                 value={academicYearFilter}
-                onChange={setAcademicYearFilter}
-                options={[
-                  { label: 'All Years', value: 'all' },
-                  ...academicYearOptions
-                ]}
+                onChange={(val) => { setAcademicYearFilter(val); setPagination({ ...pagination, pageIndex: 0 }); }}
+                options={academicYearOptions}
               />
             </div>
           </div>

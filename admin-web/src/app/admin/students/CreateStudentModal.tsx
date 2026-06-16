@@ -54,6 +54,13 @@ export function CreateStudentModal({ isOpen, onClose, departments, classes }: Cr
     }
   });
 
+  React.useEffect(() => {
+    if (isOpen) {
+      reset();
+      setCreatedSlipData(null);
+    }
+  }, [isOpen, reset]);
+
   const departmentId = watch('department_id');
   const filteredClasses = classes.filter(c => !departmentId || c.department_id === departmentId);
 

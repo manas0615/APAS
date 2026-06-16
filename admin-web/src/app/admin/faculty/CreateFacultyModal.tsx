@@ -47,6 +47,13 @@ export function CreateFacultyModal({ isOpen, onClose, departments }: CreateFacul
     }
   });
 
+  React.useEffect(() => {
+    if (isOpen) {
+      reset();
+      setCreatedSlipData(null);
+    }
+  }, [isOpen, reset]);
+
   const [createdSlipData, setCreatedSlipData] = useState<{
     name: string;
     facultyCode: string;

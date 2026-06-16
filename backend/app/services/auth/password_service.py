@@ -241,6 +241,9 @@ class PasswordService:
         if not verify_password(current_password, user.password_hash):
             raise InvalidCredentialsError(message="Incorrect current password")
 
+        if current_password == new_password:
+            raise InvalidCredentialsError(message="New password cannot be the same as current password")
+
         user.password_hash = hash_password(new_password)
         user.force_password_change = False
         user.token_version += 1

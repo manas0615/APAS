@@ -40,6 +40,10 @@ export function CreateClassModal({ isOpen, onClose, departments }: CreateClassMo
     }
   });
 
+  React.useEffect(() => {
+    if (isOpen) reset();
+  }, [isOpen, reset]);
+
   const createMutation = useMutation({
     mutationFn: (data: CreateClassFormData) => adminService.createClass(data),
     onSuccess: () => {

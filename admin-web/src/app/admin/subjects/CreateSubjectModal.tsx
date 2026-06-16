@@ -45,6 +45,10 @@ export function CreateSubjectModal({ isOpen, onClose, departments }: CreateSubje
     }
   });
 
+  React.useEffect(() => {
+    if (isOpen) reset();
+  }, [isOpen, reset]);
+
   const mutation = useMutation({
     mutationFn: (data: any) => adminService.createSubject(data),
     onSuccess: () => {
