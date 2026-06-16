@@ -142,6 +142,17 @@ export default function SubjectsPage() {
               Clear
             </Button>
           )}
+          {subjectsList.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
+            <Button variant="secondary" onClick={() => {
+              const newSelection: Record<string, boolean> = {};
+              subjectsList.forEach((c: any) => {
+                if (c.id) newSelection[c.id] = true;
+              });
+              setRowSelection(newSelection);
+            }}>
+              Select All
+            </Button>
+          )}
           <Button onClick={() => setIsCreateOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Subject

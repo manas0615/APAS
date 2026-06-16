@@ -200,6 +200,17 @@ export default function ClassesPage() {
               Clear
             </Button>
           )}
+          {filteredClasses.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
+            <Button variant="secondary" onClick={() => {
+              const newSelection: Record<string, boolean> = {};
+              filteredClasses.forEach((c: any) => {
+                if (c.id) newSelection[c.id] = true;
+              });
+              setRowSelection(newSelection);
+            }}>
+              Select All
+            </Button>
+          )}
           <Button onClick={() => setIsCreateOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
             Add Class

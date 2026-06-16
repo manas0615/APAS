@@ -112,8 +112,13 @@ async def bulk_delete_students(
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    count = await AdminService.bulk_delete_students(db, body.ids)
-    return BulkDeleteResponse(deleted_count=count)
+    from sqlalchemy.exc import IntegrityError
+    from fastapi import HTTPException
+    try:
+        count = await AdminService.bulk_delete_students(db, body.ids)
+        return BulkDeleteResponse(deleted_count=count)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Cannot delete one or more selected students because they are connected to existing data (e.g., attendance records).")
 
 @router.put(
     "/students/{student_id}",
@@ -272,8 +277,13 @@ async def bulk_delete_classes(
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    count = await AdminService.bulk_delete_classes(db, body.ids)
-    return BulkDeleteResponse(deleted_count=count)
+    from sqlalchemy.exc import IntegrityError
+    from fastapi import HTTPException
+    try:
+        count = await AdminService.bulk_delete_classes(db, body.ids)
+        return BulkDeleteResponse(deleted_count=count)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Cannot delete one or more selected classes because they are connected to existing students or faculty.")
 
 @router.get(
     "/classes/{class_id}/students",
@@ -454,8 +464,13 @@ async def bulk_delete_faculty(
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    count = await AdminService.bulk_delete_faculty(db, body.ids)
-    return BulkDeleteResponse(deleted_count=count)
+    from sqlalchemy.exc import IntegrityError
+    from fastapi import HTTPException
+    try:
+        count = await AdminService.bulk_delete_faculty(db, body.ids)
+        return BulkDeleteResponse(deleted_count=count)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Cannot delete one or more selected faculty members because they are connected to existing classes or subjects.")
 
 @router.put(
     "/faculty/{faculty_id}",
@@ -817,8 +832,13 @@ async def bulk_delete_subjects(
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    count = await AdminService.bulk_delete_subjects(db, body.ids)
-    return BulkDeleteResponse(deleted_count=count)
+    from sqlalchemy.exc import IntegrityError
+    from fastapi import HTTPException
+    try:
+        count = await AdminService.bulk_delete_subjects(db, body.ids)
+        return BulkDeleteResponse(deleted_count=count)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Cannot delete one or more selected subjects because they are connected to existing data.")
 
 @router.post(
     "/faculty/{faculty_id}/subjects",

@@ -259,6 +259,17 @@ export default function FacultyPage() {
               Clear
             </Button>
           )}
+          {facultyList.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
+            <Button variant="secondary" onClick={() => {
+              const newSelection: Record<string, boolean> = {};
+              facultyList.forEach((c: any) => {
+                if (c.id) newSelection[c.id] = true;
+              });
+              setRowSelection(newSelection);
+            }}>
+              Select All
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setIsImportOpen(true)}>
             <Download className="h-4 w-4 mr-2" />
             Import CSV
