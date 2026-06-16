@@ -1,3 +1,4 @@
+import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -45,7 +46,7 @@ export function CreateSubjectModal({ isOpen, onClose, departments }: CreateSubje
     }
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isOpen) reset();
   }, [isOpen, reset]);
 
