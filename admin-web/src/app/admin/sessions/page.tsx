@@ -44,7 +44,7 @@ export default function SessionsPage() {
   // Queries
   const { data: sessionsData, isLoading } = useQuery({
     queryKey: ['admin-sessions', pagination, debouncedSearch, departmentId, classId, semester, statusFilter],
-    queryFn: () => adminService.getSessionHistory({
+    queryFn: () => adminService.getSessionsHistory({
       page: pagination.pageIndex + 1,
       page_size: pagination.pageSize,
       search: debouncedSearch || undefined,
@@ -224,7 +224,7 @@ export default function SessionsPage() {
                 <Button variant="secondary" onClick={async () => {
                   setIsSelectingAll(true);
                   try {
-                    const response = await adminService.getSessionHistory({
+                    const response = await adminService.getSessionsHistory({
                       page: 1,
                       page_size: 500,
                       search: search || undefined,
