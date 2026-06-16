@@ -57,8 +57,13 @@ export function CreateClassModal({ isOpen, onClose, departments }: CreateClassMo
     createMutation.mutate(data);
   };
 
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Add New Class</DialogTitle>
@@ -112,8 +117,8 @@ export function CreateClassModal({ isOpen, onClose, departments }: CreateClassMo
             {errors.academic_year && <p className="text-sm text-red-500">{errors.academic_year.message}</p>}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex justify-end pt-4 space-x-2">
+            <Button type="button" variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={createMutation.isPending}>

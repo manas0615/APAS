@@ -20,13 +20,13 @@ import { adminService } from '@/services/adminService';
 import { toast } from 'sonner';
 
 const createStudentSchema = z.object({
-  prn: z.string().min(1, 'PRN is required'),
-  roll_number: z.string().optional().or(z.literal('')),
-  full_name: z.string().min(1, 'Full name is required'),
+  prn: z.string().min(1, 'PRN is required').regex(/^[a-zA-Z0-9]+$/, 'PRN must be alphanumeric'),
+  roll_number: z.string().regex(/^\d+$/, 'Roll number must contain only numbers').optional().or(z.literal('')),
+  full_name: z.string().min(1, 'Full name is required').regex(/^[a-zA-Z\s]+$/, 'Full name must contain only alphabets'),
   email: z.string().email('Invalid email').optional().or(z.literal('')),
   department_id: z.string().min(1, 'Department is required').uuid('Invalid department'),
   class_id: z.string().min(1, 'Class is required').uuid('Invalid class'),
-  phone_number: z.string().optional().or(z.literal('')),
+  phone_number: z.string().regex(/^\d+$/, 'Phone number must contain only numbers').optional().or(z.literal('')),
 });
 
 type CreateStudentFormData = z.infer<typeof createStudentSchema>;
@@ -91,8 +91,13 @@ export function CreateStudentModal({ isOpen, onClose, departments, classes }: Cr
     mutation.mutate(payload);
   };
 
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
   const formView = (
-    <FormModal isOpen={isOpen} onClose={onClose} title="Create Student">
+    <FormModal isOpen={isOpen} onClose={handleClose} title="Create Student">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -164,7 +169,7 @@ export function CreateStudentModal({ isOpen, onClose, departments, classes }: Cr
         </div>
 
         <div className="flex justify-end pt-4">
-          <Button type="button" variant="outline" className="mr-2" onClick={onClose} disabled={isSubmitting}>
+          <Button type="button" variant="outline" className="mr-2" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>

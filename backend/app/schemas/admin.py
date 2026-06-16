@@ -20,16 +20,20 @@ class CreateStudentRequest(BaseModel):
     """POST /admin/students — request body."""
 
     prn: str = Field(
-        ..., min_length=1, max_length=50, description="Unique student PRN"
+        ..., min_length=1, max_length=50, description="Unique student PRN",
+        pattern=r"^[a-zA-Z0-9]+$"
     )
     roll_number: Optional[str] = Field(
-        None, max_length=20, description="Class-scoped Roll Number"
+        None, max_length=20, description="Class-scoped Roll Number",
+        pattern=r"^\d+$"
     )
     full_name: str = Field(
-        ..., min_length=1, max_length=255, description="Student full name"
+        ..., min_length=1, max_length=255, description="Student full name",
+        pattern=r"^[a-zA-Z\s]+$"
     )
     email: Optional[str] = Field(
-        None, max_length=255, description="Student email"
+        None, max_length=255, description="Student email",
+        pattern=r".*@.*"
     )
     department_id: UUID = Field(
         ..., description="Department UUID"
@@ -38,7 +42,8 @@ class CreateStudentRequest(BaseModel):
         ..., description="Class UUID"
     )
     phone_number: Optional[str] = Field(
-        None, max_length=20, description="Phone number"
+        None, max_length=20, description="Phone number",
+        pattern=r"^\d+$"
     )
 
 
@@ -46,13 +51,16 @@ class CreateFacultyRequest(BaseModel):
     """POST /admin/faculty — request body."""
 
     faculty_code: str = Field(
-        ..., min_length=1, max_length=50, description="Unique faculty code"
+        ..., min_length=1, max_length=50, description="Unique faculty code",
+        pattern=r"^[a-zA-Z0-9]+$"
     )
     full_name: str = Field(
-        ..., min_length=1, max_length=255, description="Faculty full name"
+        ..., min_length=1, max_length=255, description="Faculty full name",
+        pattern=r"^[a-zA-Z\s]+$"
     )
     email: Optional[str] = Field(
-        None, max_length=255, description="Faculty email"
+        None, max_length=255, description="Faculty email",
+        pattern=r".*@.*"
     )
     department_id: UUID = Field(
         ..., description="Department UUID"
@@ -62,10 +70,10 @@ class UpdateStudentRequest(BaseModel):
     """PUT /admin/students/{id} — request body."""
     class_id: Optional[UUID] = None
     department_id: Optional[UUID] = None
-    roll_number: Optional[str] = Field(None, max_length=20)
-    full_name: Optional[str] = Field(None, min_length=1, max_length=255)
-    email: Optional[str] = Field(None, max_length=255)
-    phone_number: Optional[str] = Field(None, max_length=20)
+    roll_number: Optional[str] = Field(None, max_length=20, pattern=r"^\d+$")
+    full_name: Optional[str] = Field(None, min_length=1, max_length=255, pattern=r"^[a-zA-Z\s]+$")
+    email: Optional[str] = Field(None, max_length=255, pattern=r".*@.*")
+    phone_number: Optional[str] = Field(None, max_length=20, pattern=r"^\d+$")
     is_active: Optional[bool] = None
 
 class UpdateFacultyRequest(BaseModel):

@@ -27,11 +27,41 @@ class SubjectService:
             raise ValueError(f"Database error: {str(e.orig)}")
 
     @staticmethod
-    async def get_subjects(db: AsyncSession, skip: int = 0, limit: int = 100) -> Tuple[List[Subject], int]:
-        result = await db.execute(select(Subject).offset(skip).limit(limit))
+    async def get_subjects(
+        db: AsyncSession, 
+        skip: int = 0, 
+        limit: int = 100,
+        department_id: uuid.UUID | None = None,
+        search: str | None = None
+    ) -> Tuple[List[Subject], int]:
+        from sqlalchemy import or_, func
+        
+        query = select(Subject).order_by(Subject.created_at.desc())
+        count_query = select(func.count()).select_from(Subject)
+
+        if department_id:
+            query = query.where(Subject.department_id == department_id)
+            count_query = count_query.where(Subject.department_id == department_id)
+
+        if search:
+            search_pattern = f"%{search}%"
+            search_condition = or_(
+                Subject.subject_code.ilike(search_pattern),
+                Subject.subject_name.ilike(search_pattern)
+            )
+            query = query.where(search_condition)
+            count_query = count_query.where(search_condition)
+
+        # Total count
+        total_result = await db.execute(count_query)
+        total = total_result.scalar() or 0
+
+        # Paginated results
+        query = query.offset(skip).limit(limit)
+        result = await db.execute(query)
         subjects = list(result.scalars().all())
-        count_result = await db.execute(select(Subject))
-        return subjects, len(list(count_result.scalars().all()))
+        
+        return subjects, total
 
     @staticmethod
     async def update_subject(db: AsyncSession, subject_id: uuid.UUID, data: SubjectUpdate) -> Subject:

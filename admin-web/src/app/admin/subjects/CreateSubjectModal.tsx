@@ -63,8 +63,13 @@ export function CreateSubjectModal({ isOpen, onClose, departments }: CreateSubje
     mutation.mutate(data);
   };
 
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
   return (
-    <FormModal isOpen={isOpen} onClose={onClose} title="Create Subject">
+    <FormModal isOpen={isOpen} onClose={handleClose} title="Create Subject">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -126,11 +131,11 @@ export function CreateSubjectModal({ isOpen, onClose, departments }: CreateSubje
         )}
 
         <div className="flex justify-end pt-4">
-          <Button type="button" variant="outline" className="mr-2" onClick={onClose} disabled={mutation.isPending}>
+          <Button type="button" variant="outline" className="mr-2" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Creating...' : 'Create Subject'}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating...' : 'Create Subject'}
           </Button>
         </div>
       </form>

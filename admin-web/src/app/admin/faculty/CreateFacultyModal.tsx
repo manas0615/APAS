@@ -20,8 +20,8 @@ import { adminService } from '@/services/adminService';
 import { toast } from 'sonner';
 
 const createFacultySchema = z.object({
-  faculty_code: z.string().min(1, 'Faculty code is required'),
-  full_name: z.string().min(1, 'Full name is required'),
+  faculty_code: z.string().min(1, 'Faculty code is required').regex(/^[a-zA-Z0-9]+$/, 'Faculty code must be alphanumeric'),
+  full_name: z.string().min(1, 'Full name is required').regex(/^[a-zA-Z\s]+$/, 'Full name must contain only alphabets'),
   email: z.string().email('Invalid email').optional().or(z.literal('')),
   department_id: z.string().min(1, 'Department is required').uuid('Invalid department'),
 });
@@ -79,8 +79,13 @@ export function CreateFacultyModal({ isOpen, onClose, departments }: CreateFacul
     mutation.mutate(payload);
   };
 
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
   const formView = (
-    <FormModal isOpen={isOpen} onClose={onClose} title="Create Faculty">
+    <FormModal isOpen={isOpen} onClose={handleClose} title="Create Faculty">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -121,7 +126,7 @@ export function CreateFacultyModal({ isOpen, onClose, departments }: CreateFacul
         </div>
 
         <div className="flex justify-end pt-4">
-          <Button type="button" variant="outline" className="mr-2" onClick={onClose} disabled={isSubmitting}>
+          <Button type="button" variant="outline" className="mr-2" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>

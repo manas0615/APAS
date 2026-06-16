@@ -147,6 +147,7 @@ export default function AuditLogsPage() {
               <Input 
                 type="date" 
                 value={startDate}
+                max={endDate || undefined}
                 onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
               />
             </div>
@@ -157,6 +158,7 @@ export default function AuditLogsPage() {
                 <Input 
                   type="date" 
                   value={endDate}
+                  min={startDate || undefined}
                   onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
                 />
                 <Button variant="ghost" size="icon" onClick={clearFilters} title="Clear Filters">

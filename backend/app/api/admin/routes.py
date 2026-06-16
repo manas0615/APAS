@@ -405,13 +405,14 @@ async def list_faculty(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(100, ge=1, le=500, description="Max records to return"),
     is_active: Optional[bool] = Query(None, description="Filter by active status"),
+    department_id: Optional[UUID] = Query(None, description="Filter by department"),
     search: Optional[str] = Query(None, description="Search by code, name, or email"),
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
     """Return paginated list of faculty. Passwords are never exposed."""
     faculty_list, total = await AdminService.list_faculty(
-        db=db, skip=skip, limit=limit, is_active=is_active, search=search
+        db=db, skip=skip, limit=limit, is_active=is_active, department_id=department_id, search=search
     )
     return FacultyListResponse(data=faculty_list, total=total)
 
@@ -765,10 +766,14 @@ async def get_admin_notifications(
 async def list_subjects(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
+    department_id: Optional[UUID] = Query(None, description="Filter by department"),
+    search: Optional[str] = Query(None, description="Search by subject code or name"),
     current_user: Tuple[UUID, str] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    subjects, total = await SubjectService.get_subjects(db, skip, limit)
+    subjects, total = await SubjectService.get_subjects(
+        db=db, skip=skip, limit=limit, department_id=department_id, search=search
+    )
     return SubjectListResponse(data=subjects, total=total)
 
 @router.put(

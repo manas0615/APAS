@@ -507,6 +507,24 @@ class AdminService:
                     )
                     continue
 
+                from app.schemas.admin import CreateStudentRequest
+                from pydantic import ValidationError
+                try:
+                    CreateStudentRequest(
+                        prn=prn,
+                        roll_number=roll_number,
+                        full_name=full_name,
+                        email=email,
+                        department_id=dept_id,
+                        class_id=class_id,
+                        phone_number=phone_number
+                    )
+                except ValidationError as ve:
+                    failed_count += 1
+                    err_msgs = [f"{e['loc'][0]}: {e['msg']}" for e in ve.errors()]
+                    errors.append(f"Row {i} validation failed: {', '.join(err_msgs)}")
+                    continue
+
                 temp_pwd = generate_temporary_password()
                 hashed = hash_password(temp_pwd)
 
@@ -610,6 +628,7 @@ class AdminService:
         skip: int = 0,
         limit: int = 100,
         is_active: bool | None = None,
+        department_id: UUID | None = None,
         search: str | None = None,
     ) -> tuple[list[FacultyOut], int]:
         """
@@ -625,6 +644,10 @@ class AdminService:
         if is_active is not None:
             query = query.where(Faculty.is_active == is_active)
             count_query = count_query.where(Faculty.is_active == is_active)
+
+        if department_id is not None:
+            query = query.where(Faculty.department_id == department_id)
+            count_query = count_query.where(Faculty.department_id == department_id)
 
         if search:
             search_pattern = f"%{search}%"
