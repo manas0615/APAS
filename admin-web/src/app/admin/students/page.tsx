@@ -45,6 +45,7 @@ export default function StudentsPage() {
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
   const [bulkSuccessData, setBulkSuccessData] = useState<{
     title: string;
     data: any[];
@@ -276,14 +277,30 @@ export default function StudentsPage() {
             </Button>
           )}
           {students.length > 0 && Object.keys(rowSelection).filter(k => rowSelection[k]).length === 0 && (
-            <Button variant="secondary" onClick={() => {
-              const newSelection: Record<string, boolean> = {};
-              students.forEach((c: any) => {
-                if (c.id) newSelection[c.id] = true;
-              });
-              setRowSelection(newSelection);
-            }}>
-              Select All
+            <Button variant="secondary" onClick={async () => {
+              setIsSelectingAll(true);
+              try {
+                const response = await adminService.getStudents({
+                  skip: 0,
+                  limit: 10000,
+                  search: search || undefined,
+                  department_id: departmentId !== 'all' ? departmentId : undefined,
+                  class_id: classId !== 'all' ? classId : undefined,
+                  is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
+                });
+                const newSelection: Record<string, boolean> = {};
+                response.data.forEach((c: any) => {
+                  if (c.id) newSelection[c.id] = true;
+                });
+                setRowSelection(newSelection);
+                toast.success(`Selected all ${response.data.length} students`);
+              } catch (e) {
+                toast.error('Failed to select all students');
+              } finally {
+                setIsSelectingAll(false);
+              }
+            }} disabled={isSelectingAll}>
+              {isSelectingAll ? 'Selecting...' : 'Select All'}
             </Button>
           )}
           <Button variant="outline" onClick={() => setIsImportOpen(true)}>
