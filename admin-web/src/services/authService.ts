@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import { LoginRequest, AuthResponse } from '@shared/types/auth';
+import { useAuthStore } from '@/store/authStore';
 
 export const authService = {
   loginAdmin: async (data: LoginRequest): Promise<AuthResponse> => {
@@ -14,7 +15,8 @@ export const authService = {
 
   logout: async (): Promise<void> => {
     try {
-      await apiClient.post('/api/v1/auth/logout');
+      const refreshToken = useAuthStore.getState().refreshToken;
+      await apiClient.post('/api/v1/auth/logout', { refresh_token: refreshToken || undefined });
     } catch {
       // ignore
     }
