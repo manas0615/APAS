@@ -21,20 +21,21 @@ export const getEnrollmentBuckets = async (departmentId?: string, semester?: num
   if (departmentId) params.append('department_id', departmentId);
   if (semester) params.append('semester', semester.toString());
   
-  const response = await api.get(`/admin/enrollment-buckets?${params.toString()}`);
+  const response = await api.get(`/api/v1/admin/enrollment-buckets?${params.toString()}`);
   return response.data.data as EnrollmentBucketSubject[];
 };
 
 export const bulkAssignEnrollments = async (data: BulkEnrollmentRequest) => {
-  const response = await api.post('/admin/enrollments/bulk-assign', data);
+  const response = await api.post('/api/v1/admin/enrollments/bulk-assign', data);
   return response.data;
 };
 
 export const deactivateEnrollment = async (enrollmentId: string) => {
-  await api.delete(`/admin/enrollments/${enrollmentId}`);
+  await api.delete(`/api/v1/admin/enrollments/${enrollmentId}`);
 };
 
 export const getGlobalEnrollments = async (skip: number = 0, limit: number = 100) => {
-  const response = await api.get(`/admin/enrollments?skip=${skip}&limit=${limit}`);
+  const response = await api.get(`/api/v1/admin/enrollments?skip=${skip}&limit=${limit}`);
   return response.data;
 };
+
