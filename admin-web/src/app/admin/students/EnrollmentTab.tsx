@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { deactivateEnrollment } from '@/services/enrollmentService';
-import api from '@/services/api';
+import { apiClient as api } from '@/lib/api/client';
 
 interface EnrollmentTabProps {
   studentId: string;

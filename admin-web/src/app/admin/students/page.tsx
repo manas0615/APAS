@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, UserX, Plus, Edit, ShieldAlert, KeyRound, CheckCircle2, Copy, Download, Printer, Trash2 } from 'lucide-react';
+import { Users, UserCheck, UserX, Plus, Edit, ShieldAlert, KeyRound, CheckCircle2, Copy, Download, Printer, Trash2, ClipboardList } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { printCredentialSlip } from '@/utils/printCredentialSlip';
 import { CreateStudentModal } from './CreateStudentModal';
