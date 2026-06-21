@@ -12,7 +12,8 @@ import {
   BarChart3, 
   FileText, 
   Settings,
-  BookOpen
+  BookOpen,
+  ClipboardList
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
@@ -35,7 +36,8 @@ const NAVIGATION = [
     section: 'Academic Management',
     items: [
       { name: 'Classes', href: '/admin/classes', icon: BookOpen },
-      { name: 'Subjects', href: '/admin/subjects', icon: FileText }
+      { name: 'Subjects', href: '/admin/subjects', icon: FileText },
+      { name: 'Enrollments', href: '/admin/enrollments', icon: ClipboardList }
     ]
   },
   {

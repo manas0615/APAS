@@ -19,6 +19,7 @@ import { BulkImportModal } from '@/components/shared/BulkImportModal';
 import { BulkSuccessModal } from '@/components/shared/BulkSuccessModal';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
+import BulkEnrollmentModal from './BulkEnrollmentModal';
 
 export default function StudentsPage() {
   const queryClient = useQueryClient();
@@ -45,6 +46,7 @@ export default function StudentsPage() {
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const [isBulkEnrollmentOpen, setIsBulkEnrollmentOpen] = useState(false);
   const [isSelectingAll, setIsSelectingAll] = useState(false);
   const [bulkSuccessData, setBulkSuccessData] = useState<{
     title: string;
@@ -257,6 +259,12 @@ export default function StudentsPage() {
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Student Management</h1>
         <div className="flex items-center gap-2">
+          {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
+            <Button variant="secondary" onClick={() => setIsBulkEnrollmentOpen(true)} className="bg-blue-600 text-white hover:bg-blue-700">
+              <ClipboardList className="h-4 w-4 mr-2" />
+              Enroll {Object.keys(rowSelection).filter(k => rowSelection[k]).length} Students
+            </Button>
+          )}
           {Object.keys(rowSelection).filter(k => rowSelection[k]).length > 0 && (
             <Button variant="destructive" onClick={() => {
               const selectedIds = Object.keys(rowSelection).filter(k => rowSelection[k]);
@@ -525,6 +533,13 @@ export default function StudentsPage() {
         importedCount={bulkSuccessData?.importedCount}
         failedCount={bulkSuccessData?.failedCount}
         errors={bulkSuccessData?.errors}
+      />
+
+      <BulkEnrollmentModal
+        isOpen={isBulkEnrollmentOpen}
+        onClose={() => setIsBulkEnrollmentOpen(false)}
+        selectedStudentIds={Object.keys(rowSelection).filter(k => rowSelection[k])}
+        departmentId={departmentId !== 'all' ? departmentId : undefined}
       />
     </div>
   );

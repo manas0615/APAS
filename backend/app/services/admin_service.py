@@ -888,7 +888,134 @@ class AdminService:
         if not device:
             raise ValueError("Device not found")
             
-        device.is_active = True
         device.restored_at = datetime.now(timezone.utc)
         device.restored_by = admin_id
         await db.flush()
+
+    @staticmethod
+    async def get_enrollment_buckets(db: AsyncSession, department_id: UUID | None, semester: int | None):
+        from app.models.subject import Subject
+        query = select(Subject).where(Subject.is_active == True)
+        if department_id:
+            query = query.where(Subject.department_id == department_id)
+        if semester is not None:
+            query = query.where(Subject.semester == semester)
+        
+        query = query.order_by(Subject.subject_name)
+        result = await db.execute(query)
+        subjects = result.scalars().all()
+        
+        return [
+            {
+                "id": s.id,
+                "subject_code": s.subject_code,
+                "subject_name": s.subject_name,
+                "subject_type": s.subject_type.value if hasattr(s.subject_type, 'value') else s.subject_type,
+                "credits": s.credits
+            }
+            for s in subjects
+        ]
+
+    @staticmethod
+    async def bulk_assign_enrollments(db: AsyncSession, data, admin_id: UUID) -> int:
+        from app.models.student_enrollment import StudentEnrollment
+        from datetime import datetime, timezone
+        from sqlalchemy.dialects.postgresql import insert
+        import uuid
+        
+        now = datetime.now(timezone.utc)
+        
+        values = []
+        for student_id in data.student_ids:
+            for subject_id in data.subject_ids:
+                values.append({
+                    "id": uuid.uuid4(),
+                    "student_id": student_id,
+                    "subject_id": subject_id,
+                    "enrollment_type": data.enrollment_type,
+                    "academic_year": data.academic_year,
+                    "semester_at_enrollment": data.semester_at_enrollment,
+                    "is_active": True,
+                    "assigned_by": admin_id,
+                    "assigned_at": now,
+                })
+        
+        if not values:
+            return 0
+            
+        chunk_size = 500
+        total_inserted = 0
+        for i in range(0, len(values), chunk_size):
+            chunk = values[i:i + chunk_size]
+            stmt = insert(StudentEnrollment).values(chunk)
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[
+                    StudentEnrollment.student_id, 
+                    StudentEnrollment.subject_id, 
+                    StudentEnrollment.academic_year, 
+                    StudentEnrollment.semester_at_enrollment
+                ],
+                set_={
+                    "is_active": True,
+                    "enrollment_type": stmt.excluded.enrollment_type,
+                    "assigned_by": stmt.excluded.assigned_by,
+                    "assigned_at": stmt.excluded.assigned_at
+                }
+            )
+            await db.execute(stmt)
+            total_inserted += len(chunk)
+            
+        await db.flush()
+        return total_inserted
+
+    @staticmethod
+    async def deactivate_enrollment(db: AsyncSession, enrollment_id: UUID, admin_id: UUID) -> None:
+        from app.models.student_enrollment import StudentEnrollment
+        from datetime import datetime, timezone
+        
+        enrollment = await db.scalar(select(StudentEnrollment).where(StudentEnrollment.id == enrollment_id))
+        if not enrollment:
+            raise ValueError("Enrollment not found")
+            
+        enrollment.is_active = False
+        enrollment.deactivated_by = admin_id
+        enrollment.deactivated_at = datetime.now(timezone.utc)
+        await db.flush()
+
+    @staticmethod
+    async def get_global_enrollments(db: AsyncSession, skip: int = 0, limit: int = 100):
+        from app.models.student_enrollment import StudentEnrollment
+        from app.models.student import Student
+        from app.models.subject import Subject
+        from sqlalchemy import func
+        from sqlalchemy.orm import joinedload
+        
+        # Get total count
+        total = await db.scalar(select(func.count(StudentEnrollment.id)))
+        
+        # Get data with related entities
+        q = select(StudentEnrollment)\
+            .options(joinedload(StudentEnrollment.student), joinedload(StudentEnrollment.subject))\
+            .order_by(StudentEnrollment.created_at.desc())\
+            .offset(skip).limit(limit)
+            
+        result = await db.execute(q)
+        enrollments = result.scalars().all()
+        
+        return {
+            "total": total,
+            "items": [
+                {
+                    "id": enr.id,
+                    "student_name": enr.student.full_name if enr.student else "Unknown",
+                    "student_prn": enr.student.prn if enr.student else "Unknown",
+                    "subject_name": enr.subject.subject_name if enr.subject else "Unknown",
+                    "subject_code": enr.subject.subject_code if enr.subject else "Unknown",
+                    "enrollment_type": enr.enrollment_type,
+                    "academic_year": enr.academic_year,
+                    "semester_at_enrollment": enr.semester_at_enrollment,
+                    "is_active": enr.is_active,
+                    "assigned_at": enr.assigned_at
+                } for enr in enrollments
+            ]
+        }

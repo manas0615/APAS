@@ -21,3 +21,25 @@ from app.models.notification import Notification  # noqa: F401
 from app.models.classroom import Classroom  # noqa: F401
 from app.models.early_warning import EarlyWarningAlert  # noqa: F401
 from app.models.token_blocklist import TokenBlocklist  # noqa: F401
+from app.models.student_enrollment import StudentEnrollment, EnrollmentType  # noqa: F401
+
+__all__ = [
+    "TimestampMixin",
+    "UUIDPrimaryKeyMixin",
+    "Department",
+    "Class",
+    "Student",
+    "Faculty",
+    "Subject",
+    "FacultySubject",
+    "Admin",
+    "DeviceRegistry",
+    "AttendanceSession",
+    "AttendanceRecord",
+    "FraudLog",
+    "AuditLog",
+    "NotificationQueue",
+    "EarlyWarningAlert",
+    "StudentEnrollment",
+    "EnrollmentType",
+]

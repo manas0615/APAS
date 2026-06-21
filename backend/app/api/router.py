@@ -40,5 +40,8 @@ api_router.include_router(reports_router)
 from app.api.faculty.routes import router as faculty_router
 api_router.include_router(faculty_router)
 
+from app.api.admin.enrollment_routes import router as enrollment_router
+api_router.include_router(enrollment_router)
+
 # Phase 3+: Add feature routers here, e.g.:
 # api_router.include_router(sessions_router,    prefix="/sessions",   tags=["Sessions"])

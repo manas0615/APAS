@@ -141,20 +141,35 @@ class ValidationService:
             await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Inactive student", data.device_uuid)
             raise AcademicAuthorizationError(message="Your account is inactive. Contact administration.")
             
-        if student.department_id != session.department_id:
-            await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Department mismatch", data.device_uuid)
-            raise AcademicAuthorizationError(message="You are not assigned to this department.")
+        # 6a. Check StudentEnrollment
+        from app.models.student_enrollment import StudentEnrollment
+        enrollment_result = await db.execute(
+            select(StudentEnrollment).where(
+                StudentEnrollment.student_id == student_id,
+                StudentEnrollment.subject_id == session.subject_id,
+                StudentEnrollment.is_active == True
+            )
+        )
+        enrollment = enrollment_result.scalar_one_or_none()
+        
+        if not enrollment:
+            await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Student not enrolled in subject", data.device_uuid)
+            raise AcademicAuthorizationError(message="You are not enrolled in this subject.")
+
+        # 6b. Department Validation based on Subject Type and Enrollment Type
+        from app.models.subject import Subject
+        subject = await db.scalar(select(Subject).where(Subject.id == session.subject_id))
+        
+        if subject:
+            subj_type = subject.subject_type.value if hasattr(subject.subject_type, 'value') else subject.subject_type
+            enr_type = enrollment.enrollment_type.value if hasattr(enrollment.enrollment_type, 'value') else enrollment.enrollment_type
             
-        # 3) Academic Match
-        if student.class_.semester != session.semester:
-            await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Semester mismatch", data.device_uuid)
-            raise AcademicAuthorizationError(message="You are not assigned to this semester.")
-            
-        if session.division:
-            class_result = await db.execute(select(Class).where(Class.id == student.class_id))
-            student_class = class_result.scalar_one_or_none()
-            if not student_class or student_class.division != session.division:
-                await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Division mismatch", data.device_uuid)
-                raise AcademicAuthorizationError(message="You are not assigned to this class.")
+            # If the subject is CORE/ELECTIVE AND the enrollment is REGULAR/ELECTIVE, enforce department check.
+            # If it is BACKLOG, REPEATER, OPEN_ELECTIVE, HONORS, or MINOR, bypass.
+            if subj_type in ["CORE", "ELECTIVE"] and enr_type in ["REGULAR", "ELECTIVE"]:
+                # Department boundary check
+                if student.department_id != session.department_id:
+                    await FraudService.log_fraud(db, student_id, session.id, "ACADEMIC_AUTHORIZATION_FAILURE", "Department mismatch for CORE/ELECTIVE", data.device_uuid)
+                    raise AcademicAuthorizationError(message="You are not authorized for this department's subject.")
 
         return session

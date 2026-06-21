@@ -58,6 +58,7 @@ class Student(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # Relationships
     devices = relationship("DeviceRegistry", back_populates="student", lazy="selectin")
     class_ = relationship("Class", lazy="joined")
+    enrollments = relationship("StudentEnrollment", back_populates="student", cascade="all, delete-orphan", lazy="selectin")
 
     @property
     def semester(self) -> int:

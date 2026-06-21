@@ -98,6 +98,26 @@ class BulkPromoteResponse(BaseModel):
     skipped_count: int
     validation_errors: list[str]
 
+class BulkEnrollmentRequest(BaseModel):
+    student_ids: list[UUID]
+    subject_ids: list[UUID]
+    enrollment_type: str = Field(..., description="Type of enrollment (e.g. REGULAR, ELECTIVE, OPEN_ELECTIVE)")
+    academic_year: str = Field(..., description="e.g. 2026-27")
+    semester_at_enrollment: int
+
+class BulkEnrollmentResponse(BaseModel):
+    assigned_count: int
+
+class EnrollmentBucketSubject(BaseModel):
+    id: UUID
+    subject_code: str
+    subject_name: str
+    subject_type: str
+    credits: Optional[int]
+
+class EnrollmentBucketResponse(BaseModel):
+    data: list[EnrollmentBucketSubject]
+
 class RolloverRequest(BaseModel):
     """POST /admin/academic-years/rollover — request body."""
     source_academic_year: str
