@@ -8,7 +8,8 @@ export const adminService = {
 
   // Students
   getStudents: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/students', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/students', { params: cleanParams });
     return response.data;
   },
   createStudent: async (data: any): Promise<any> => {
@@ -42,9 +43,9 @@ export const adminService = {
     return response.data;
   },
 
-  // Faculty
   getFaculty: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/faculty', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/faculty', { params: cleanParams });
     return response.data;
   },
   createFaculty: async (data: any): Promise<any> => {
@@ -80,7 +81,8 @@ export const adminService = {
 
   // Subjects
   getSubjects: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/subjects', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/subjects', { params: cleanParams });
     return response.data;
   },
   createSubject: async (data: any): Promise<any> => {
@@ -146,7 +148,8 @@ export const adminService = {
   
   // Devices
   getDevices: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/devices', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/devices', { params: cleanParams });
     return response.data;
   },
   revokeDevice: async (id: string): Promise<any> => {
@@ -160,7 +163,8 @@ export const adminService = {
 
   // Sessions
   getSessionsHistory: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/sessions/history', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/sessions/history', { params: cleanParams });
     return response.data;
   },
   getSessionDetails: async (id: string): Promise<any> => {
@@ -186,7 +190,8 @@ export const adminService = {
 
   // Audit Logs
   getAuditLogs: async (params: any): Promise<any> => {
-    const response = await apiClient.get('/api/v1/admin/audit-logs', { params });
+    const cleanParams = Object.fromEntries(Object.entries(params).filter(([_, v]) => v !== undefined));
+    const response = await apiClient.get('/api/v1/admin/audit-logs', { params: cleanParams });
     return response.data;
   },
 
