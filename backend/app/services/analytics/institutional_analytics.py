@@ -11,6 +11,7 @@ from app.models.department import Department
 from app.models.attendance_session import AttendanceSession
 from app.models.attendance_record import AttendanceRecord
 from app.models.fraud_log import FraudLog
+from app.models.device import DeviceRegistry
 
 from app.schemas.analytics import (
     InstitutionalAnalytics,
@@ -76,6 +77,20 @@ async def get_institutional_analytics(db: AsyncSession, start_date: Optional[dat
     monthly_res = await db.execute(stmt_monthly)
     monthly_trend = [TrendData(date=f"Month {int(row[0])}", count=row[1]) for row in monthly_res.all()]
 
+    stmt_method = select(
+        func.sum(case((AttendanceRecord.attendance_method == "QR", 1), else_=0)),
+        func.sum(case((AttendanceRecord.attendance_method == "BLE", 1), else_=0))
+    )
+    res_method = await db.execute(stmt_method)
+    qr_count, ble_count = res_method.one_or_none() or (0, 0)
+
+    stmt_device = select(
+        func.date(DeviceRegistry.registered_at).label("d"),
+        func.count(DeviceRegistry.id)
+    ).where(func.date(DeviceRegistry.registered_at) >= sevendays_ago).group_by(func.date(DeviceRegistry.registered_at)).order_by("d")
+    device_res = await db.execute(stmt_device)
+    device_trend = [TrendData(date=str(row[0]), count=row[1]) for row in device_res.all()]
+
     return InstitutionalAnalytics(
         total_students=total_students or 0,
         total_faculty=total_faculty or 0,
@@ -88,9 +103,12 @@ async def get_institutional_analytics(db: AsyncSession, start_date: Optional[dat
         fraud_alerts_today=fraud_today or 0,
         fraud_alerts_this_week=fraud_week or 0,
         fraud_alerts_this_month=fraud_month or 0,
+        qr_count=qr_count or 0,
+        ble_count=ble_count or 0,
         daily_attendance_trend=daily_trend,
         weekly_attendance_trend=weekly_trend,
-        monthly_attendance_trend=monthly_trend
+        monthly_attendance_trend=monthly_trend,
+        device_registration_trend=device_trend
     )
 
 async def get_department_analytics(db: AsyncSession, start_date: Optional[date] = None, end_date: Optional[date] = None) -> DepartmentAnalyticsResponse:

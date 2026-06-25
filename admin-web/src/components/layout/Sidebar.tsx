@@ -83,7 +83,7 @@ export function Sidebar() {
   const { data: unreadData } = useQuery({
     queryKey: ['admin_unread_count'],
     queryFn: async () => {
-      const res = await apiClient.get('/notifications/unread_count');
+      const res = await apiClient.get('/api/v1/notifications/unread_count');
       return res.data;
     },
     refetchInterval: 30000, // Poll every 30s as a fallback, but rely on invalidation mostly

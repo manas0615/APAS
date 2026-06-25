@@ -15,9 +15,12 @@ export interface InstitutionalMetrics {
   fraud_alerts_today: number;
   fraud_alerts_this_week: number;
   fraud_alerts_this_month: number;
+  qr_count: number;
+  ble_count: number;
   daily_attendance_trend: AnalyticsTrendPoint[];
   weekly_attendance_trend: AnalyticsTrendPoint[];
   monthly_attendance_trend: AnalyticsTrendPoint[];
+  device_registration_trend: AnalyticsTrendPoint[];
 }
 
 export interface DepartmentMetrics {

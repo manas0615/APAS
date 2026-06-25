@@ -758,10 +758,16 @@ class AdminService:
         ) or 0
 
         from app.models.fraud_log import FraudLog
+        from app.models.early_warning import EarlyWarningAlert
         
         # Fraud Alerts (Today)
         fraud_alerts = await db.scalar(
             select(func.count()).select_from(FraudLog).where(FraudLog.logged_at >= today_start)
+        ) or 0
+
+        # Early Warnings (Active)
+        early_warnings = await db.scalar(
+            select(func.count()).select_from(EarlyWarningAlert).where(EarlyWarningAlert.is_resolved == False) # noqa: E712
         ) or 0
 
         return {
@@ -771,6 +777,7 @@ class AdminService:
             "attendance_today": attendance_today,
             "fraud_alerts": fraud_alerts,
             "registered_devices": registered_devices,
+            "early_warnings": early_warnings,
         }
 
     @staticmethod

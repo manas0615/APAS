@@ -17,9 +17,12 @@ class InstitutionalAnalytics(BaseModel):
     fraud_alerts_today: int
     fraud_alerts_this_week: int
     fraud_alerts_this_month: int
+    qr_count: int
+    ble_count: int
     daily_attendance_trend: List[TrendData]
     weekly_attendance_trend: List[TrendData]
     monthly_attendance_trend: List[TrendData]
+    device_registration_trend: List[TrendData]
 
 class DepartmentAnalytics(BaseModel):
     department_id: Optional[str]

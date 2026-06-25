@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.auth.dependencies import require_faculty, require_student
+from app.api.auth.dependencies import require_faculty, require_student, require_roles
 from app.db.session import get_db
+from app.models.faculty import Faculty
 from app.services.report_service import ReportService
 from app.services.advanced_export_service import AdvancedExportService
 from app.schemas.reports import FacultyReportResponse, StudentReportResponse
@@ -25,14 +26,22 @@ async def get_faculty_report(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     subject_name: Optional[str] = Query(None),
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    faculty_id: Optional[UUID] = Query(None),
+    current_user: Tuple[UUID, str] = Depends(require_roles("ADMIN", "FACULTY")),
     db: AsyncSession = Depends(get_db),
 ):
     if start_date and end_date and end_date < start_date:
         raise HTTPException(status_code=400, detail="end_date cannot be earlier than start_date")
 
-    faculty_id, name = current_user
-    return await ReportService.get_faculty_report_data(db, faculty_id, start_date, end_date, subject_name)
+    user_id, role = current_user
+    if role == "ADMIN":
+        if not faculty_id:
+            raise HTTPException(status_code=400, detail="Admin must provide a faculty_id")
+        target_faculty_id = faculty_id
+    else:
+        target_faculty_id = user_id
+
+    return await ReportService.get_faculty_report_data(db, target_faculty_id, start_date, end_date, subject_name)
 
 @router.get("/faculty/export/pdf")
 async def export_faculty_report_pdf(
@@ -40,14 +49,25 @@ async def export_faculty_report_pdf(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     subject_name: Optional[str] = Query(None),
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    faculty_id: Optional[UUID] = Query(None),
+    current_user: Tuple[UUID, str] = Depends(require_roles("ADMIN", "FACULTY")),
     db: AsyncSession = Depends(get_db),
 ):
     if start_date and end_date and end_date < start_date:
         raise HTTPException(status_code=400, detail="end_date cannot be earlier than start_date")
 
-    faculty_id, name = current_user
-    report_data = await ReportService.get_faculty_report_data(db, faculty_id, start_date, end_date, subject_name)
+    user_id, role = current_user
+    if role == "ADMIN":
+        if not faculty_id:
+            raise HTTPException(status_code=400, detail="Admin must provide a faculty_id")
+        target_faculty_id = faculty_id
+        faculty = await db.get(Faculty, target_faculty_id)
+        name = faculty.full_name if faculty else "Admin generated"
+    else:
+        target_faculty_id = user_id
+        name = "Faculty Member"
+
+    report_data = await ReportService.get_faculty_report_data(db, target_faculty_id, start_date, end_date, subject_name)
     
     period = f"{start_date} to {end_date}" if start_date and end_date else report_type.capitalize()
     pdf_bytes = AdvancedExportService.generate_faculty_pdf_report(report_data, name, "Not Specified", period)
@@ -65,14 +85,22 @@ async def export_faculty_report_csv(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     subject_name: Optional[str] = Query(None),
-    current_user: Tuple[UUID, str] = Depends(require_faculty),
+    faculty_id: Optional[UUID] = Query(None),
+    current_user: Tuple[UUID, str] = Depends(require_roles("ADMIN", "FACULTY")),
     db: AsyncSession = Depends(get_db),
 ):
     if start_date and end_date and end_date < start_date:
         raise HTTPException(status_code=400, detail="end_date cannot be earlier than start_date")
 
-    faculty_id, name = current_user
-    report_data = await ReportService.get_faculty_report_data(db, faculty_id, start_date, end_date, subject_name)
+    user_id, role = current_user
+    if role == "ADMIN":
+        if not faculty_id:
+            raise HTTPException(status_code=400, detail="Admin must provide a faculty_id")
+        target_faculty_id = faculty_id
+    else:
+        target_faculty_id = user_id
+
+    report_data = await ReportService.get_faculty_report_data(db, target_faculty_id, start_date, end_date, subject_name)
     csv_str = AdvancedExportService.generate_csv_report(report_data)
     
     filename = f"faculty_report_{report_type}_{datetime.now().strftime('%Y%m%d')}.csv"
