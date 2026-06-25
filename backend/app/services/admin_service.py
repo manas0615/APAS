@@ -492,7 +492,7 @@ class AdminService:
         dept_map = {d.name.lower(): d.id for d in dept_result.scalars().all()}
         
         class_result = await db.execute(select(Class))
-        class_map = {f"{c.academic_year}_{c.semester}_{c.division}".lower(): c.id for c in class_result.scalars().all()}
+        class_map = {f"{c.department_id}_{c.academic_year}_{c.semester}_{c.division}".lower(): c.id for c in class_result.scalars().all()}
 
         for i, row in enumerate(reader, start=2):
             try:
@@ -546,7 +546,7 @@ class AdminService:
                         f"Provided: Semester='{sem}', Division='{div}', Academic Year='{ay}'."
                     )
                     continue
-                class_key = f"{ay}_{sem}_{div}".lower()
+                class_key = f"{dept_id}_{ay}_{sem}_{div}".lower()
                 class_id = class_map.get(class_key)
                 if not class_id:
                     failed_count += 1
