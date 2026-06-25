@@ -34,6 +34,11 @@ export const deactivateEnrollment = async (enrollmentId: string) => {
   await api.delete(`/api/v1/admin/enrollments/${enrollmentId}`);
 };
 
+export const activateEnrollment = async (enrollmentId: string) => {
+  await api.post(`/api/v1/admin/enrollments/${enrollmentId}/activate`);
+};
+
+
 export const getGlobalEnrollments = async (skip: number = 0, limit: number = 100) => {
   const response = await api.get(`/api/v1/admin/enrollments?skip=${skip}&limit=${limit}`);
   return response.data;

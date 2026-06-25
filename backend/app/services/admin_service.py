@@ -983,6 +983,20 @@ class AdminService:
         await db.flush()
 
     @staticmethod
+    async def activate_enrollment(db: AsyncSession, enrollment_id: UUID, admin_id: UUID) -> None:
+        from app.models.student_enrollment import StudentEnrollment
+        from datetime import datetime, timezone
+        
+        enrollment = await db.scalar(select(StudentEnrollment).where(StudentEnrollment.id == enrollment_id))
+        if not enrollment:
+            raise ValueError("Enrollment not found")
+            
+        enrollment.is_active = True
+        enrollment.deactivated_by = None
+        enrollment.deactivated_at = None
+        await db.flush()
+
+    @staticmethod
     async def get_global_enrollments(db: AsyncSession, skip: int = 0, limit: int = 100):
         from app.models.student_enrollment import StudentEnrollment
         from app.models.student import Student

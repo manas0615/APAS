@@ -61,6 +61,22 @@ async def deactivate_enrollment(
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+@router.post(
+    "/{enrollment_id}/activate",
+    status_code=204,
+    summary="Activate Enrollment",
+)
+async def activate_enrollment(
+    enrollment_id: UUID,
+    current_user: Tuple[UUID, str] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    admin_id, _ = current_user
+    try:
+        await AdminService.activate_enrollment(db, enrollment_id, admin_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 @router.get(
     "/enrollments",
     summary="Get Global Enrollments",

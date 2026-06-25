@@ -7,8 +7,9 @@ import { DataTable } from '@/components/shared/DataTable';
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ClipboardList, Trash2 } from 'lucide-react';
+import { ClipboardList, Trash2, CheckCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import SingleEnrollmentModal from './SingleEnrollmentModal';
 
 export default function EnrollmentsPage() {
   const queryClient = useQueryClient();
@@ -16,6 +17,8 @@ export default function EnrollmentsPage() {
   // State
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [deleteEnrollmentId, setDeleteEnrollmentId] = useState<string | null>(null);
+  const [activateEnrollmentId, setActivateEnrollmentId] = useState<string | null>(null);
+  const [isAddEnrollmentOpen, setIsAddEnrollmentOpen] = useState(false);
 
   // Queries
   const { data: enrollmentsData, isLoading } = useQuery({
@@ -39,6 +42,16 @@ export default function EnrollmentsPage() {
       setDeleteEnrollmentId(null);
     },
     onError: () => toast.error('Failed to deactivate enrollment')
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (id: string) => activateEnrollment(id),
+    onSuccess: () => {
+      toast.success('Enrollment activated successfully');
+      queryClient.invalidateQueries({ queryKey: ['global-enrollments'] });
+      setActivateEnrollmentId(null);
+    },
+    onError: () => toast.error('Failed to activate enrollment')
   });
 
   // Table Columns
@@ -86,15 +99,25 @@ export default function EnrollmentsPage() {
       id: 'actions',
       cell: ({ row }: any) => (
         <div className="flex justify-end gap-2">
-          {row.original.is_active && (
+          {row.original.is_active ? (
             <Button
-              variant="destructive"
+              variant="ghost"
               size="sm"
               onClick={() => setDeleteEnrollmentId(row.original.id)}
-              className="flex items-center gap-1"
+              className="flex items-center gap-1 text-red-600 hover:text-red-800 hover:bg-red-50"
             >
               <Trash2 className="h-4 w-4" />
               <span className="sr-only">Deactivate</span>
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setActivateEnrollmentId(row.original.id)}
+              className="flex items-center gap-1 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
+            >
+              <CheckCircle className="h-4 w-4" />
+              <span className="sr-only">Activate</span>
             </Button>
           )}
         </div>
@@ -113,6 +136,12 @@ export default function EnrollmentsPage() {
           <p className="text-slate-500 mt-1">
             View and manage all student enrollments across the institution.
           </p>
+        </div>
+        <div>
+          <Button onClick={() => setIsAddEnrollmentOpen(true)} className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Enrollment
+          </Button>
         </div>
       </div>
 
@@ -140,6 +169,19 @@ export default function EnrollmentsPage() {
         description="Are you sure you want to deactivate this enrollment? The student will no longer be able to mark attendance for this subject. This action cannot be undone."
         confirmText="Deactivate"
         isLoading={deactivateMutation.isPending}
+      />
+      <ConfirmationDialog
+        isOpen={!!activateEnrollmentId}
+        onClose={() => setActivateEnrollmentId(null)}
+        onConfirm={() => activateEnrollmentId && activateMutation.mutate(activateEnrollmentId)}
+        title="Activate Enrollment"
+        description="Are you sure you want to activate this enrollment? The student will be able to mark attendance for this subject again."
+        confirmText="Activate"
+        isLoading={activateMutation.isPending}
+      />
+      <SingleEnrollmentModal 
+        isOpen={isAddEnrollmentOpen}
+        onClose={() => setIsAddEnrollmentOpen(false)}
       />
     </div>
   );
