@@ -62,7 +62,7 @@ async def deactivate_enrollment(
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.post(
-    "/{enrollment_id}/activate",
+    "/enrollments/{enrollment_id}/activate",
     status_code=204,
     summary="Activate Enrollment",
 )

@@ -7,9 +7,8 @@ import { DataTable } from '@/components/shared/DataTable';
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ClipboardList, Trash2, CheckCircle, Plus } from 'lucide-react';
+import { ClipboardList, Trash2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import SingleEnrollmentModal from './SingleEnrollmentModal';
 
 export default function EnrollmentsPage() {
   const queryClient = useQueryClient();
@@ -18,7 +17,6 @@ export default function EnrollmentsPage() {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [deleteEnrollmentId, setDeleteEnrollmentId] = useState<string | null>(null);
   const [activateEnrollmentId, setActivateEnrollmentId] = useState<string | null>(null);
-  const [isAddEnrollmentOpen, setIsAddEnrollmentOpen] = useState(false);
 
   // Queries
   const { data: enrollmentsData, isLoading } = useQuery({
@@ -137,12 +135,6 @@ export default function EnrollmentsPage() {
             View and manage all student enrollments across the institution.
           </p>
         </div>
-        <div>
-          <Button onClick={() => setIsAddEnrollmentOpen(true)} className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Enrollment
-          </Button>
-        </div>
       </div>
 
       <Card>
@@ -178,10 +170,6 @@ export default function EnrollmentsPage() {
         description="Are you sure you want to activate this enrollment? The student will be able to mark attendance for this subject again."
         confirmText="Activate"
         isLoading={activateMutation.isPending}
-      />
-      <SingleEnrollmentModal 
-        isOpen={isAddEnrollmentOpen}
-        onClose={() => setIsAddEnrollmentOpen(false)}
       />
     </div>
   );
