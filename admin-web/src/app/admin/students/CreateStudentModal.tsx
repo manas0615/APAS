@@ -40,7 +40,7 @@ interface CreateStudentModalProps {
 
 export function CreateStudentModal({ isOpen, onClose, departments, classes }: CreateStudentModalProps) {
   const queryClient = useQueryClient();
-  const [showPassword, setShowPassword] = useState(false);
+  
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset, setValue, watch } = useForm<CreateStudentFormData>({
     resolver: zodResolver(createStudentSchema),
     defaultValues: {
@@ -143,6 +143,7 @@ export function CreateStudentModal({ isOpen, onClose, departments, classes }: Cr
             <Select value={watch('department_id')} onValueChange={(val: string | null) => val && setValue('department_id', val)}>
               <SelectTrigger>
                 <SelectValue placeholder="Select department">
+                  {/* eslint-disable-next-line react-hooks/incompatible-library */}
                   {watch('department_id') ? departments.find((d: any) => d.id === watch('department_id'))?.name : undefined}
                 </SelectValue>
               </SelectTrigger>
@@ -159,6 +160,7 @@ export function CreateStudentModal({ isOpen, onClose, departments, classes }: Cr
             <Select value={watch('class_id')} onValueChange={(val: string | null) => val && setValue('class_id', val)} disabled={!departmentId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select class">
+                  {/* eslint-disable-next-line react-hooks/incompatible-library */}
                   {watch('class_id') ? (() => {
                     const cls = filteredClasses.find((c: any) => c.id === watch('class_id'));
                     return cls ? (cls.display_name || `${cls.semester} - ${cls.division}`) : undefined;

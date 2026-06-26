@@ -239,7 +239,7 @@ export default function SessionsPage() {
                     });
                     setRowSelection(newSelection);
                     toast.success(`Selected ${response.items.length} sessions`);
-                  } catch (e) {
+                  } catch {
                     toast.error('Failed to select all sessions');
                   } finally {
                     setIsSelectingAll(false);

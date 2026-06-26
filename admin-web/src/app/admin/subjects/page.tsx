@@ -162,7 +162,7 @@ export default function SubjectsPage() {
                 });
                 setRowSelection(newSelection);
                 toast.success(`Selected all ${response.data.length} subjects`);
-              } catch (e) {
+              } catch {
                 toast.error('Failed to select all subjects');
               } finally {
                 setIsSelectingAll(false);

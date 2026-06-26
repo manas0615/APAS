@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ConfirmationDialog } from '@/components/shared/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, UserX, Plus, Edit, ShieldAlert, KeyRound, CheckCircle2, Copy, Download, Printer, Trash2, ClipboardList } from 'lucide-react';
+import { Users, UserCheck, Plus, Edit, ShieldAlert, KeyRound, CheckCircle2, Copy, Download, Printer, Trash2, ClipboardList } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { printCredentialSlip } from '@/utils/printCredentialSlip';
 import { CreateStudentModal } from './CreateStudentModal';
@@ -305,7 +305,7 @@ export default function StudentsPage() {
                 });
                 setRowSelection(newSelection);
                 toast.success(`Selected all ${response.data.length} students`);
-              } catch (e) {
+              } catch {
                 toast.error('Failed to select all students');
               } finally {
                 setIsSelectingAll(false);

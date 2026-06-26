@@ -35,7 +35,7 @@ interface EditSubjectModalProps {
 
 export function EditSubjectModal({ isOpen, onClose, departments, subject }: EditSubjectModalProps) {
   const queryClient = useQueryClient();
-  const { register, handleSubmit, control, formState: { errors, isSubmitting }, reset, setValue } = useForm<EditSubjectFormData>({
+  const { register, handleSubmit, control, formState: { errors }, reset, setValue } = useForm<EditSubjectFormData>({
     resolver: zodResolver(editSubjectSchema),
   });
 

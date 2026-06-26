@@ -142,6 +142,7 @@ export function EditStudentModal({ isOpen, onClose, departments, classes, studen
             <Select value={watch('class_id')} onValueChange={(val: string | null) => val && setValue('class_id', val)} disabled={!departmentId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select class">
+                  {/* eslint-disable-next-line react-hooks/incompatible-library */}
                   {watch('class_id') ? (() => {
                     const cls = filteredClasses.find((c: any) => c.id === watch('class_id'));
                     return cls ? (cls.display_name || `${cls.semester} - ${cls.division}`) : undefined;

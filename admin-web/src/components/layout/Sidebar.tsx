@@ -9,7 +9,6 @@ import {
   Smartphone, 
   History, 
   AlertTriangle,
-  BarChart3, 
   FileText, 
   Settings,
   BookOpen,

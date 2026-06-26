@@ -22,7 +22,6 @@ export function BulkSuccessModal({
   onClose, 
   title, 
   data, 
-  role, 
   identifierLabel,
   importedCount,
   failedCount,

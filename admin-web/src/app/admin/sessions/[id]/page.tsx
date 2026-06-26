@@ -4,10 +4,10 @@ import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { adminService } from '@/services/adminService';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle2, XCircle, AlertTriangle, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { DataTable } from '@/components/shared/DataTable';
 
 export default function SessionDetailPage() {

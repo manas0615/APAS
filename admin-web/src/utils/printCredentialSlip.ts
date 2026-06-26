@@ -219,7 +219,7 @@ export function printBulkCredentialSlips(dataArray: CredentialSlipData[]) {
 
   const generatedAt = new Date().toLocaleString();
 
-  const slipsHtml = dataArray.map((data, index) => `
+  const slipsHtml = dataArray.map((data) => `
     <div class="slip">
       <div class="header">
         <h1>APAS Attendance System</h1>
