@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import DeviceMismatchError
+from app.core.exceptions import DeviceMismatchError, DeviceRevokedError
 from app.core.logging import get_logger
 from app.models.device import DeviceRegistry
 
@@ -17,6 +17,22 @@ class DeviceService:
         device_uuid: str,
         platform: str,
     ) -> None:
+        # First, check if THIS specific device was ever revoked
+        result = await db.execute(
+            select(DeviceRegistry).where(
+                DeviceRegistry.student_id == student_id,
+                DeviceRegistry.device_uuid == device_uuid,
+            ).order_by(DeviceRegistry.registered_at.desc())
+        )
+        existing_devices = result.scalars().all()
+        
+        # If this device is in the registry and it's marked inactive (revoked), ban it
+        for d in existing_devices:
+            if not d.is_active:
+                logger.warning("Attempted login with revoked device", extra={"student_id": str(student_id), "device_uuid": device_uuid[:8] + "..."})
+                raise DeviceRevokedError()
+        
+        # Next, check if there is ANY currently active device for this student
         result = await db.execute(
             select(DeviceRegistry).where(
                 DeviceRegistry.student_id == student_id,
@@ -26,6 +42,7 @@ class DeviceService:
         active_device = result.scalar_one_or_none()
 
         if active_device is None:
+            # If they have no active devices and this device is clean, register it
             new_device = DeviceRegistry(
                 student_id=student_id,
                 device_uuid=device_uuid,

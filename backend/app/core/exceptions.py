@@ -114,6 +114,17 @@ class DeviceMismatchError(AuthorizationError):
         )
 
 
+class DeviceRevokedError(AuthorizationError):
+    """Raised when a specific device has been administratively revoked and cannot be used."""
+
+    def __init__(self, message: str = "This device has been revoked and cannot be used for login."):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            message=message,
+            error_code="DEVICE_REVOKED",
+        )
+
+
 class AccountDisabledError(AuthorizationError):
     """Raised when an administratively disabled account attempts to authenticate."""
 
