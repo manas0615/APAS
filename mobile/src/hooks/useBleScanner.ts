@@ -190,9 +190,8 @@ export const useBleScanner = () => {
         if (targetSessionId) {
           // If a manual fallback target was provided, we just take it once it meets threshold
           console.log(`[BLE Scanner] Target met threshold. Auto-selecting manual fallback ${topCandidate.payload.sid}`);
-          bleScanner.stopScan();
-          setDetectedPayload({ payload: topCandidate.payload, rssi: topCandidate.smoothedRssi });
           stopScan();
+          setDetectedPayload({ payload: topCandidate.payload, rssi: topCandidate.smoothedRssi });
         } else {
           // Multiple or single candidates (Global Scan) -> let UI arbitrate
           console.log(`[BLE Scanner] Candidate(s) found, requiring UI arbitration. Top: ${topCandidate.payload.sid}`);
@@ -212,10 +211,9 @@ export const useBleScanner = () => {
 
   const selectCandidate = useCallback((candidate: DiscoveredSession) => {
     console.log(`[BLE Scanner] User manually selected candidate ${candidate.payload.sid}`);
-    bleScanner.stopScan();
+    stopScan();
     setTimeout(() => {
       setDetectedPayload({ payload: candidate.payload, rssi: candidate.smoothedRssi });
-      stopScan();
     }, 50);
   }, [stopScan]);
 

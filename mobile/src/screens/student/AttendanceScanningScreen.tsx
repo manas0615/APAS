@@ -5,7 +5,7 @@ import axios from 'axios';
 import { useBleScanner, DiscoveredSession } from '../../hooks/useBleScanner';
 import { studentService } from '../../services/studentService';
 import { deviceService } from '../../services/deviceService';
-import { bleScanner } from '../../services/ble/bleScanner'; 
+import { bleParser, BlePayload } from '../../services/ble/bleParser'; 
 
 import { AppButton } from '../../components/ui/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,17 +43,18 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
   const [frozenPayload, setFrozenPayload] = useState<{ payload: any; rssi: number } | null>(null);
 
   const scanInProgressRef = useRef(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
   const insets = useSafeAreaInsets();
 
   const handleStopScan = useCallback(() => {
-    if (scanInProgressRef.current) {
-      scanInProgressRef.current = false;
-      stopScan();
-      bleScanner.stopScan(); 
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
+    stopScan();
   }, [stopScan]);
 
   const handleStartScan = useCallback(() => {
@@ -241,7 +242,7 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
                 const sessionDetails = activeSessions.find(s => s.id.startsWith(c.payload.sid));
                 return (
                   <View key={i} style={styles.candidateCard}>
-                    <View style={{ flex: 1, marginRight: spacing.md }}>
+                    <View style={{ marginBottom: spacing.md }}>
                       <Text style={styles.candidateSubject}>{sessionDetails?.subject_name || 'Unknown Class'}</Text>
                       <Text style={styles.candidateFaculty}>{sessionDetails ? sessionDetails.faculty_name : c.payload.sid.substring(0,8)}</Text>
                     </View>
@@ -508,8 +509,8 @@ const getStyles = (colors: Colors) => StyleSheet.create({
     marginBottom: spacing.md,
   },
   candidateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     backgroundColor: colors.surface,
     padding: spacing.md,
     borderRadius: borderRadius.md,
