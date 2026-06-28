@@ -278,6 +278,7 @@ class SessionService:
     async def get_active_sessions(
         db: AsyncSession,
         class_id: UUID | None = None,
+        enrolled_subject_ids: list[UUID] | None = None,
     ) -> list[SessionOutPublic]:
         now = datetime.now(timezone.utc)
 
@@ -285,8 +286,20 @@ class SessionService:
             AttendanceSession.is_active == True,
             AttendanceSession.is_broadcasting == True,
         )
-        if class_id:
+        
+        if class_id and enrolled_subject_ids:
+            # Match either the student's primary class OR subjects they are explicitly enrolled in
+            from sqlalchemy import or_
+            query = query.where(
+                or_(
+                    AttendanceSession.class_id == class_id,
+                    AttendanceSession.subject_id.in_(enrolled_subject_ids)
+                )
+            )
+        elif class_id:
             query = query.where(AttendanceSession.class_id == class_id)
+        elif enrolled_subject_ids:
+            query = query.where(AttendanceSession.subject_id.in_(enrolled_subject_ids))
 
         query = query.order_by(AttendanceSession.started_at.desc())
         result = await db.execute(query)
