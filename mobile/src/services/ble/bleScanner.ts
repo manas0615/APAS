@@ -8,11 +8,16 @@ class BleScannerService {
     this.manager = new BleManager();
   }
 
+  private isScanning: boolean = false;
+
   scanForAttendance(
     targetSessionId: string | null,
     onDeviceFound: (payload: BlePayload, rssi: number) => void,
     onError: (error: Error) => void
   ) {
+    if (this.isScanning) return;
+    this.isScanning = true;
+    
     const APAS_SERVICE_UUID = "0000FFFF-0000-1000-8000-00805F9B34FB".toLowerCase();
     
     this.manager.startDeviceScan(
@@ -20,22 +25,18 @@ class BleScannerService {
       { allowDuplicates: false, scanMode: 2 },
       (error, device) => {
         if (error) {
+          this.isScanning = false;
           onError(error);
           return;
         }
 
         if (device && device.serviceData) {
-          // Hardware filtering ensures we mostly get the right UUID, but we still verify
-          // react-native-ble-plx returns service data keys in lowercase UUID format
           const base64Data = device.serviceData[APAS_SERVICE_UUID] || 
                              device.serviceData["0000ffff-0000-1000-8000-00805f9b34fb"];
                              
           if (base64Data) {
             const payload = bleParser.decodePayload(base64Data);
-            
-            // The payload.sid is now just an 8-character prefix of the full session ID.
             if (payload && (!targetSessionId || targetSessionId.startsWith(payload.sid))) {
-              // Expiry is completely delegated to backend validation, no local exp check needed.
               onDeviceFound(payload, device.rssi || -100);
             }
           }
@@ -45,7 +46,14 @@ class BleScannerService {
   }
 
   stopScan() {
-    this.manager.stopDeviceScan();
+    if (this.isScanning) {
+      this.isScanning = false;
+      try {
+        this.manager.stopDeviceScan();
+      } catch (e) {
+        console.warn("Failed to stop device scan", e);
+      }
+    }
   }
 
   destroy() {
