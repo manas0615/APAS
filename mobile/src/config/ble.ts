@@ -3,7 +3,7 @@ export const BLE_CONFIG = {
    * Minimum RSSI threshold to consider a classroom signal strong enough.
    * Helps prevent hallway bleed and adjacent classroom discovery.
    */
-  MIN_RSSI_THRESHOLD: -90,
+  MIN_RSSI_THRESHOLD: -75,
   
   /**
    * Number of RSSI samples to keep in the rolling average window.
