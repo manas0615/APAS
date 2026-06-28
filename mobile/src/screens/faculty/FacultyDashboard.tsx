@@ -54,7 +54,7 @@ const ActiveSessionCard = ({ session, navigation }: { session: ActiveSession; na
         </View>
 
         <Text style={styles.sessionSubject}>{session.subject_name || 'Advanced Algorithms'}</Text>
-        <Text style={styles.sessionClassroom}>CS-402 - {session.classroom || 'Room 402'}</Text>
+        <Text style={styles.sessionClassroom}>CS-402 - {session.classroom || 'Unspecified Room'}</Text>
 
         <View style={styles.timerSection}>
           <Text style={styles.timerLabel}>TIME REMAINING</Text>

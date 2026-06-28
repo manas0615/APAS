@@ -142,7 +142,7 @@ export const StudentDashboard = ({ navigation }: any) => {
                       <View style={styles.locationIcon}>
                         <Ionicons name="location-outline" size={16} color={colors.primary} />
                       </View>
-                      <Text style={styles.sessionLocation}>{activeSession.classroom || 'Classroom 402'}</Text>
+                      <Text style={styles.sessionLocation}>{activeSession.classroom || 'Unspecified Room'}</Text>
                     </View>
                   </HeroSection>
                 </TouchableOpacity>
