@@ -58,11 +58,15 @@ def validate_attendance_token(
     Returns:
         True if the token matches any valid time bucket
     """
+    # Clean the token of any trailing null bytes or whitespace (from BLE padding)
+    clean_token = token.strip().replace('\x00', '')
+    
     current_bucket = _get_time_bucket()
-
-    for offset in range(tolerance_buckets + 1):
-        bucket = current_bucket - offset
-        message = f"{session_id}:{bucket}".encode()
+    
+    # Check current bucket + N previous buckets
+    for i in range(tolerance_buckets + 1):
+        bucket_to_check = current_bucket - i
+        message = f"{session_id}:{bucket_to_check}".encode()
         
         # The frontend truncates the token to 8 chars to fit in BLE payload limits
         # We must truncate our expected token to match the length of the received token
@@ -70,12 +74,12 @@ def validate_attendance_token(
             settings.JWT_SECRET.encode(),
             message,
             hashlib.sha256,
-        ).hexdigest()[:len(token)]
+        ).hexdigest()[:len(clean_token)]
         
         # Compare securely using the truncated tokens
-        if hmac.compare_digest(token, expected):
+        if hmac.compare_digest(clean_token, expected):
             return True
-
+            
     return False
 
 
