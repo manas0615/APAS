@@ -179,6 +179,15 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
     }
   }, [scanState]);
 
+  useEffect(() => {
+    if (scanState === 'SUCCESS') {
+      const timer = setTimeout(() => {
+        navigation.navigate('StudentDashboard');
+      }, 2000); // Return after 2 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [scanState, navigation]);
+
   if (scanState === 'SUCCESS') {
     return (
       <AppScreen backgroundColor={colors.background}>
@@ -236,7 +245,15 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
                       <Text style={styles.candidateSubject}>{sessionDetails?.subject_name || 'Unknown Class'}</Text>
                       <Text style={styles.candidateFaculty}>{sessionDetails ? sessionDetails.faculty_name : c.payload.sid.substring(0,8)}</Text>
                     </View>
-                    <AppButton title="Mark Attendance" onPress={() => selectCandidate(c)} size="sm" />
+                    <AppButton 
+                      title="Mark Attendance" 
+                      onPress={() => {
+                        setTimeout(() => {
+                          selectCandidate(c);
+                        }, 300);
+                      }} 
+                      size="sm" 
+                    />
                   </View>
                 )
               })}

@@ -23,8 +23,11 @@ export const bleParser = {
       
       if (!rawString.includes('|')) return null;
       const parts = rawString.split('|');
-      if (parts.length === 2 && parts[0].length > 0 && parts[1].length > 0) {
-        return { sid: parts[0], tok: parts[1] };
+      if (parts.length >= 2 && parts[0].length > 0 && parts[1].length > 0) {
+        return { 
+          sid: parts[0].replace(/\0/g, '').trim(), 
+          tok: parts[1].replace(/\0/g, '').trim() 
+        };
       }
       return null;
     } catch {
