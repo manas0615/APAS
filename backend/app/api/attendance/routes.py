@@ -308,7 +308,17 @@ async def list_active_sessions(
     current_user: Tuple[UUID, str] = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    # Any authenticated user can list active sessions
+    user_id, role = current_user
+    
+    # If a student is requesting, they must only see sessions for their enrolled class
+    if role == "STUDENT":
+        from app.models.student import StudentProfile
+        from sqlalchemy import select
+        result = await db.execute(select(StudentProfile.class_id).where(StudentProfile.user_id == user_id))
+        student_class_id = result.scalar_one_or_none()
+        if student_class_id:
+            class_id = student_class_id
+
     data = await AttendanceService.get_active_sessions(
         db=db,
         class_id=class_id,

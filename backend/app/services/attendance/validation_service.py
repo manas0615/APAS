@@ -92,7 +92,7 @@ class ValidationService:
                 )
 
         # 3. Token Validation
-        if not validate_attendance_token(token=data.attendance_token, session_id=session.id, tolerance_buckets=1):
+        if not validate_attendance_token(token=data.attendance_token, session_id=session.id, tolerance_buckets=3):
             await FraudService.log_fraud(
                 db, student_id, session.id,
                 "EXPIRED_TOKEN", "Invalid or expired attendance token submitted",

@@ -96,6 +96,7 @@ class SessionOutPublic(BaseModel):
     id: UUID
     subject_name: str
     faculty_id: UUID
+    faculty_name: Optional[str] = None
     department_name: Optional[str] = None
     academic_year: Optional[str] = None
     classroom: Optional[str] = None

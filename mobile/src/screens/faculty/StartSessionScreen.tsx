@@ -71,8 +71,16 @@ export const StartSessionScreen = ({ navigation }: any) => {
         metadataService.getDepartments(),
         facultyService.getMySubjects()
       ]);
-      setDepartments(deptRes.data);
+      
+      const assignedDeptIds = new Set(subRes.map((s: any) => s.department_id));
+      const allowedDepts = deptRes.data.filter((d: any) => assignedDeptIds.has(d.id));
+      
+      setDepartments(allowedDepts);
       setMySubjects(subRes);
+
+      if (allowedDepts.length === 1) {
+        setSelectedDept(allowedDepts[0]);
+      }
     } catch (e) {
       Alert.alert('Error', 'Failed to load initial metadata');
     } finally {

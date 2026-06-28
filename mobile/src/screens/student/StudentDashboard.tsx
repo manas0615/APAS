@@ -104,7 +104,9 @@ export const StudentDashboard = ({ navigation }: any) => {
         }
       />
       
-      <ScreenContent>
+      <ScreenContent 
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      >
         {isInitialLoading ? (
           <DashboardSkeleton />
         ) : (
@@ -117,23 +119,47 @@ export const StudentDashboard = ({ navigation }: any) => {
                   <Text style={styles.subtitle}>{Math.floor(timeLeft / 60)} minutes remaining for {activeSession.subject_name}</Text>
                 </View>
 
-                <HeroSection>
-                  <View style={styles.sessionBadgeContainer}>
-                    <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
-                    <Text style={styles.sessionBadgeText}>ATTENDANCE OPEN</Text>
-                    <Text style={styles.sessionTimer}>{formatTime(timeLeft)}</Text>
-                  </View>
-                  
-                  <Text style={styles.sessionSubject}>{activeSession.subject_name}</Text>
-                  <Text style={styles.sessionFaculty}>{activeSession.subject_name} • Prof. {activeSession.faculty_name}</Text>
-                  
-                  <View style={styles.locationContainer}>
-                    <View style={styles.locationIcon}>
-                      <Ionicons name="location-outline" size={16} color={colors.primary} />
+                <TouchableOpacity 
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('AttendanceScanning', { 
+                    sessionId: activeSession.id, 
+                    subjectName: activeSession.subject_name,
+                    facultyName: activeSession.faculty_name,
+                    classroom: activeSession.classroom
+                  })}
+                >
+                  <HeroSection>
+                    <View style={styles.sessionBadgeContainer}>
+                      <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
+                      <Text style={styles.sessionBadgeText}>ATTENDANCE OPEN</Text>
+                      <Text style={styles.sessionTimer}>{formatTime(timeLeft)}</Text>
                     </View>
-                    <Text style={styles.sessionLocation}>{activeSession.classroom || 'Classroom 402'}</Text>
-                  </View>
-                </HeroSection>
+                    
+                    <Text style={styles.sessionSubject}>{activeSession.subject_name}</Text>
+                    <Text style={styles.sessionFaculty}>{activeSession.subject_name} • Prof. {activeSession.faculty_name}</Text>
+                    
+                    <View style={styles.locationContainer}>
+                      <View style={styles.locationIcon}>
+                        <Ionicons name="location-outline" size={16} color={colors.primary} />
+                      </View>
+                      <Text style={styles.sessionLocation}>{activeSession.classroom || 'Classroom 402'}</Text>
+                    </View>
+                  </HeroSection>
+                </TouchableOpacity>
+
+                <AppButton 
+                  title={`Scan for ${activeSession.subject_name}`}
+                  leftIcon={<Ionicons name="bluetooth" size={24} color={colors.textInverse} />}
+                  onPress={() => navigation.navigate('AttendanceScanning', { 
+                    sessionId: activeSession.id, 
+                    subjectName: activeSession.subject_name,
+                    facultyName: activeSession.faculty_name,
+                    classroom: activeSession.classroom
+                  })} 
+                  size="lg"
+                  fullWidth
+                  style={[styles.scanButton, { marginBottom: spacing.xl, marginTop: spacing.md }]}
+                />
               </>
             ) : (
               <View style={styles.header}>
@@ -179,18 +205,13 @@ export const StudentDashboard = ({ navigation }: any) => {
         )}
       </ScreenContent>
 
-      {/* Massive Primary Action */}
+      {/* Global Action */}
       {!isInitialLoading && (
         <BottomActionArea transparent>
           <AppButton 
-            title={activeSession ? `Scan for ${activeSession.subject_name}` : "Scan for Classroom"} 
+            title="Scan for Classroom"
             leftIcon={<Ionicons name="bluetooth" size={24} color={colors.textInverse} />}
-            onPress={() => navigation.navigate('AttendanceScanning', activeSession ? { 
-              sessionId: activeSession.id, 
-              subjectName: activeSession.subject_name,
-              facultyName: activeSession.faculty_name,
-              classroom: activeSession.classroom
-            } : {})} 
+            onPress={() => navigation.navigate('AttendanceScanning', {})} 
             size="lg"
             fullWidth
             style={styles.scanButton}

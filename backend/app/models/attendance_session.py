@@ -104,6 +104,7 @@ class AttendanceSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     department = relationship("Department", lazy="joined")
     class_ = relationship("Class", lazy="joined")
     subject = relationship("Subject", lazy="joined")
+    faculty = relationship("Faculty", lazy="joined")
 
     @property
     def department_name(self) -> Optional[str]:
@@ -112,6 +113,10 @@ class AttendanceSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     @property
     def academic_year(self) -> Optional[str]:
         return self.class_.academic_year if self.class_ else None
+
+    @property
+    def faculty_name(self) -> str:
+        return self.faculty.full_name if self.faculty else "Unknown"
 
     def __repr__(self) -> str:
         return f"<AttendanceSession subject={self.subject_name} active={self.is_active}>"

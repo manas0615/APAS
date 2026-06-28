@@ -879,7 +879,7 @@ class AdminService:
         device.is_active = False
         device.revoked_at = datetime.now(timezone.utc)
         device.revoked_by = admin_id
-        await db.flush()
+        await db.commit()
 
     @staticmethod
     async def restore_device(db: AsyncSession, device_id: UUID, admin_id: UUID) -> None:
@@ -895,9 +895,10 @@ class AdminService:
         if not device:
             raise ValueError("Device not found")
             
+        device.is_active = True
         device.restored_at = datetime.now(timezone.utc)
         device.restored_by = admin_id
-        await db.flush()
+        await db.commit()
 
     @staticmethod
     async def get_enrollment_buckets(db: AsyncSession, department_id: UUID | None, semester: int | None):

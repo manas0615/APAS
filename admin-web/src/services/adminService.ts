@@ -153,7 +153,7 @@ export const adminService = {
     return response.data;
   },
   revokeDevice: async (id: string): Promise<any> => {
-    const response = await apiClient.post(`/api/v1/admin/devices/${id}/revoke`);
+    const response = await apiClient.delete(`/api/v1/admin/devices/${id}`);
     return response.data;
   },
   restoreDevice: async (id: string): Promise<any> => {

@@ -224,51 +224,60 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
         <Text style={styles.subjectText}>{subjectName || 'Current Class'}</Text>
         <Text style={styles.roomText}>{classroom || 'Scanning Area'}</Text>
 
-        <View style={styles.statusList}>
-          
-          <View style={styles.statusRow}>
-            <View style={styles.statusIcon}>
-              {scanState === 'ERROR' ? (
-                <Ionicons name="close-circle" size={20} color={colors.error} />
-              ) : (
-                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-              )}
+        {!targetSessionIdRef.current && scanState === 'SCANNING' ? (
+          candidates.length > 0 ? (
+            <View style={styles.candidatesContainer}>
+              <Text style={styles.candidatesTitle}>Nearby Classes</Text>
+              {candidates.map((c, i) => {
+                const sessionDetails = activeSessions.find(s => s.id.startsWith(c.payload.sid));
+                return (
+                  <View key={i} style={styles.candidateCard}>
+                    <View style={{ flex: 1, marginRight: spacing.md }}>
+                      <Text style={styles.candidateSubject}>{sessionDetails?.subject_name || 'Unknown Class'}</Text>
+                      <Text style={styles.candidateFaculty}>{sessionDetails ? sessionDetails.faculty_name : c.payload.sid.substring(0,8)}</Text>
+                    </View>
+                    <AppButton title="Mark Attendance" onPress={() => selectCandidate(c)} size="sm" />
+                  </View>
+                )
+              })}
             </View>
-            <Text style={styles.statusText}>Location verified</Text>
-          </View>
-
-          <View style={styles.statusRow}>
-            <View style={styles.statusIcon}>
-               {scanState === 'SCANNING' ? (
-                 <ActivityIndicator size="small" color={colors.primary} />
-               ) : scanState === 'ERROR' ? (
-                 <Ionicons name="close-circle" size={20} color={colors.error} />
-               ) : (
-                 <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-               )}
-            </View>
-            <Text style={styles.statusText}>Connecting to beacon...</Text>
-          </View>
-
-          <View style={styles.statusRow}>
-            <View style={styles.statusIcon}>
-              {scanState === 'CONFIRMING' ? (
-                 <ActivityIndicator size="small" color={colors.primary} />
-              ) : scanState === 'ERROR' ? (
-                 <Ionicons name="close-circle" size={20} color={colors.error} />
-              ) : (
-                 <Ionicons name="ellipse-outline" size={20} color={colors.border} />
-              )}
-            </View>
-            <Text style={styles.statusText}>Confirming identity</Text>
-          </View>
-
-        </View>
-
-        {scanState === 'ERROR' ? (
-          <Text style={styles.errorSubtext}>{errorMessage}</Text>
+          ) : (
+            <Text style={styles.progressSubtext}>Scanning for nearby classes...</Text>
+          )
         ) : (
-          <Text style={styles.progressSubtext}>verifying your attendance securely...</Text>
+          <>
+            <View style={styles.statusList}>
+              <View style={styles.statusRow}>
+                <View style={styles.statusIcon}>
+                  {scanState === 'ERROR' ? (
+                    <Ionicons name="close-circle" size={20} color={colors.error} />
+                  ) : (
+                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  )}
+                </View>
+                <Text style={styles.statusText}>Location verified</Text>
+              </View>
+
+              <View style={styles.statusRow}>
+                <View style={styles.statusIcon}>
+                  {scanState === 'CONFIRMING' || scanState === 'SCANNING' ? (
+                     <ActivityIndicator size="small" color={colors.primary} />
+                  ) : scanState === 'ERROR' ? (
+                     <Ionicons name="close-circle" size={20} color={colors.error} />
+                  ) : (
+                     <Ionicons name="ellipse-outline" size={20} color={colors.border} />
+                  )}
+                </View>
+                <Text style={styles.statusText}>Confirming identity</Text>
+              </View>
+            </View>
+
+            {scanState === 'ERROR' ? (
+              <Text style={styles.errorSubtext}>{errorMessage}</Text>
+            ) : (
+              <Text style={styles.progressSubtext}>verifying your attendance securely...</Text>
+            )}
+          </>
         )}
 
       </View>
@@ -468,5 +477,39 @@ const getStyles = (colors: Colors) => StyleSheet.create({
     fontWeight: typography.weights.medium,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  candidatesContainer: {
+    width: '100%',
+    paddingHorizontal: spacing.xl,
+    marginTop: spacing.md,
+  },
+  candidatesTitle: {
+    fontSize: 18,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  candidateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  candidateSubject: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textPrimary,
+  },
+  candidateFaculty: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
   }
 });

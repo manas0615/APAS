@@ -193,17 +193,9 @@ export const useBleScanner = () => {
           bleScanner.stopScan();
           setDetectedPayload({ payload: topCandidate.payload, rssi: topCandidate.smoothedRssi });
           stopScan();
-        } else if (validCandidates.length === 1) {
-          // Auto-select single candidate
-          console.log(`[BLE Scanner] Auto-selecting single candidate ${topCandidate.payload.sid}`);
-          lockedSessionSidRef.current = topCandidate.payload.sid;
-          lockedSessionTimeRef.current = now;
-          bleScanner.stopScan();
-          setDetectedPayload({ payload: topCandidate.payload, rssi: topCandidate.smoothedRssi });
-          stopScan();
         } else {
-          // Multiple candidates -> let UI arbitrate
-          console.log(`[BLE Scanner] Multiple candidates found, requiring UI arbitration. Top: ${topCandidate.payload.sid}`);
+          // Multiple or single candidates (Global Scan) -> let UI arbitrate
+          console.log(`[BLE Scanner] Candidate(s) found, requiring UI arbitration. Top: ${topCandidate.payload.sid}`);
         }
       }
 
@@ -221,8 +213,10 @@ export const useBleScanner = () => {
   const selectCandidate = useCallback((candidate: DiscoveredSession) => {
     console.log(`[BLE Scanner] User manually selected candidate ${candidate.payload.sid}`);
     bleScanner.stopScan();
-    setDetectedPayload({ payload: candidate.payload, rssi: candidate.smoothedRssi });
-    stopScan();
+    setTimeout(() => {
+      setDetectedPayload({ payload: candidate.payload, rssi: candidate.smoothedRssi });
+      stopScan();
+    }, 50);
   }, [stopScan]);
 
   useEffect(() => {

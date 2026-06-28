@@ -63,11 +63,14 @@ def validate_attendance_token(
     for offset in range(tolerance_buckets + 1):
         bucket = current_bucket - offset
         message = f"{session_id}:{bucket}".encode()
+        
+        # The frontend truncates the token to 8 chars to fit in BLE payload limits
+        # We must truncate our expected token to match the length of the received token
         expected = hmac.new(
             settings.JWT_SECRET.encode(),
             message,
             hashlib.sha256,
-        ).hexdigest()[:16]
+        ).hexdigest()[:len(token)]
         
         # Compare securely using the truncated tokens
         if hmac.compare_digest(token, expected):

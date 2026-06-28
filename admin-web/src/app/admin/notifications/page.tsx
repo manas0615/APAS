@@ -30,7 +30,7 @@ export default function NotificationsPage() {
   const { data: notificationsData, isLoading } = useQuery({
     queryKey: ['admin_notifications', pagination, debouncedSearch, typeFilter, severityFilter, readFilter],
     queryFn: async () => {
-      const res = await apiClient.get('/admin/notifications', {
+      const res = await apiClient.get('/api/v1/admin/notifications', {
         params: {
           skip: pagination.pageIndex * pagination.pageSize,
           limit: pagination.pageSize,
@@ -67,7 +67,7 @@ export default function NotificationsPage() {
   const pageCount = Math.ceil(total / pagination.pageSize);
 
   const markAllReadMutation = useMutation({
-    mutationFn: () => apiClient.post('/notifications/read_all'),
+    mutationFn: () => apiClient.post('/api/v1/notifications/read_all'),
     onSuccess: () => {
       toast.success('All notifications marked as read');
       queryClient.invalidateQueries({ queryKey: ['admin_notifications'] });
@@ -76,7 +76,7 @@ export default function NotificationsPage() {
   });
 
   const markReadMutation = useMutation({
-    mutationFn: (id: string) => apiClient.post(`/notifications/${id}/read`),
+    mutationFn: (id: string) => apiClient.post(`/api/v1/notifications/${id}/read`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin_notifications'] });
       queryClient.invalidateQueries({ queryKey: ['admin_unread_count'] });
