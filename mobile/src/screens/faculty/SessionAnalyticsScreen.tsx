@@ -4,10 +4,17 @@ import { facultyService } from '../../services/facultyService';
 import { FraudLogOut } from '../../types/attendance';
 import { ListItem } from '../../components/ListItem';
 import { useOperationalRefresh } from '../../hooks/useOperationalRefresh';
+import { AppScreen } from '../../components/layout/AppScreen';
+import { AppCard } from '../../components/ui/AppCard';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
+import { Ionicons } from '@expo/vector-icons';
 
 export const SessionAnalyticsScreen = ({ route }: any) => {
   const { sessionId } = route.params;
   const [fraudLogs, setFraudLogs] = useState<FraudLogOut[]>([]);
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
 
   const { isRefreshing, isInitialLoading, onRefresh } = useOperationalRefresh({
     fetchData: async () => {
@@ -23,32 +30,77 @@ export const SessionAnalyticsScreen = ({ route }: any) => {
   });
 
   if (isInitialLoading) {
-    return <View style={styles.center}><ActivityIndicator size="large" /></View>;
+    return (
+      <AppScreen backgroundColor={colors.background}>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      </AppScreen>
+    );
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Fraud Attempts</Text>
-      <FlatList
-        data={fraudLogs}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ListItem 
-            isWarning
-            title={item.student_name || 'Unknown Student'}
-            subtitle={`Type: ${item.fraud_type} • ${new Date(item.logged_at).toLocaleTimeString()}`}
-          />
-        )}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={<Text style={styles.empty}>No fraud attempts logged.</Text>}
-      />
-    </View>
+    <AppScreen backgroundColor={colors.background}>
+      <View style={styles.container}>
+        <Text style={[styles.title, { paddingHorizontal: spacing.xl }]}>Fraud Attempts</Text>
+        <Text style={[styles.subtitle, { paddingHorizontal: spacing.xl }]}>Suspicious activities detected during this session.</Text>
+        <FlatList
+          style={{ flex: 1 }}
+          data={fraudLogs}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <AppCard style={styles.card}>
+              <View style={styles.cardHeader}>
+                <View style={styles.iconContainer}>
+                  <Ionicons name="warning-outline" size={24} color={colors.error} />
+                </View>
+                <View style={styles.cardContent}>
+                  <Text style={styles.studentName}>{item.student_name || 'Unknown Student'}</Text>
+                  <Text style={styles.logDetail}>Type: {item.fraud_type}</Text>
+                  <Text style={styles.timeDetail}>{new Date(item.logged_at).toLocaleTimeString()}</Text>
+                </View>
+              </View>
+            </AppCard>
+          )}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="shield-checkmark-outline" size={48} color={colors.success} style={{ marginBottom: spacing.md }} />
+              <Text style={styles.emptyTitle}>Secure Session</Text>
+              <Text style={styles.empty}>No fraud attempts logged.</Text>
+            </View>
+          }
+          contentContainerStyle={{ padding: spacing.xl, paddingBottom: spacing['4xl'] }}
+        />
+      </View>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F2F7', padding: 16 },
+const getStyles = (colors: Colors) => StyleSheet.create({
+  container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, marginTop: 40 },
-  empty: { textAlign: 'center', color: '#888', marginTop: 20 },
+  title: { fontSize: 28, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md, marginTop: spacing.xl },
+  subtitle: { fontSize: 16, fontFamily: typography.fontFamily.medium, color: colors.textSecondary, marginBottom: spacing.xl },
+  card: {
+    marginBottom: spacing.xl,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center' },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  cardContent: { flex: 1 },
+  studentName: { fontSize: 18, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.xs },
+  logDetail: { fontSize: 14, fontFamily: typography.fontFamily.medium, color: colors.error, marginBottom: 4 },
+  timeDetail: { fontSize: 12, fontFamily: typography.fontFamily.medium, color: colors.textTertiary },
+  emptyContainer: { alignItems: 'center', marginTop: spacing['4xl'], padding: spacing.xl },
+  emptyTitle: { fontSize: 22, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md },
+  empty: { textAlign: 'center', color: colors.textSecondary, fontFamily: typography.fontFamily.medium, fontSize: 16 },
 });

@@ -7,12 +7,12 @@ import { attendanceService } from '../../services/attendanceService';
 import env from '../../config/env';
 import { useAuthStore } from '../../store/authStore';
 import { SessionReportData } from '../../types/attendance';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenHeader, ScreenContent, ScreenSection, ResponsiveGrid } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography, borderRadius } from '../../theme/tokens';
 
-export const HistoricalSessionDetailsScreen = ({ route }: any) => {
+export const HistoricalSessionDetailsScreen = ({ route, navigation }: any) => {
   const { sessionId } = route.params;
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
@@ -48,7 +48,7 @@ export const HistoricalSessionDetailsScreen = ({ route }: any) => {
 
   const formatTime = (dateStr?: string) => {
     if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
   const formatDuration = (seconds?: number) => {
@@ -100,80 +100,181 @@ export const HistoricalSessionDetailsScreen = ({ route }: any) => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
-      <ScrollView contentContainerStyle={styles.container}>
-        
-        <View style={styles.headerActions}>
+      <ScreenHeader 
+        title="Session Details"
+        subtitle={report.subject}
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+        rightContent={
           <TouchableOpacity 
             style={[styles.exportBtn, exporting && { opacity: 0.7 }]} 
             onPress={showExportMenu}
             disabled={exporting}
+            activeOpacity={0.8}
           >
             {exporting ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
               <Ionicons name="download-outline" size={20} color={colors.primary} />
             )}
-            <Text style={styles.exportBtnText}>{exporting ? 'Exporting...' : 'Export Report'}</Text>
+            <Text style={styles.exportBtnText}>{exporting ? 'Exporting' : 'Export'}</Text>
           </TouchableOpacity>
-        </View>
+        }
+      />
+      <ScreenContent>
+        <ScreenSection title="CORE STATISTICS">
+          <ResponsiveGrid columns={2}>
+            <AppCard style={styles.gridCard}>
+              <Text style={styles.gridLabel} numberOfLines={1} adjustsFontSizeToFit>Present</Text>
+              <Text style={[styles.gridValue, { color: colors.success }]}>{report.present_count}</Text>
+            </AppCard>
+            <AppCard style={styles.gridCard}>
+              <Text style={styles.gridLabel} numberOfLines={1} adjustsFontSizeToFit>Absent</Text>
+              <Text style={[styles.gridValue, { color: colors.warning }]}>{report.absent_count}</Text>
+            </AppCard>
+            <AppCard style={styles.gridCard}>
+              <Text style={styles.gridLabel} numberOfLines={1} adjustsFontSizeToFit>Attendance</Text>
+              <Text style={[styles.gridValue, { color: colors.primary }]}>{report.attendance_percentage.toFixed(0)}%</Text>
+            </AppCard>
+            <AppCard style={styles.gridCard}>
+              <Text style={styles.gridLabel} numberOfLines={1} adjustsFontSizeToFit>Fraud Flags</Text>
+              <Text style={[styles.gridValue, { color: report.fraud_attempts > 0 ? colors.error : colors.success }]}>{report.fraud_attempts}</Text>
+            </AppCard>
+          </ResponsiveGrid>
+        </ScreenSection>
 
-        <Text style={styles.sectionTitle}>Session Metadata</Text>
-        <AppCard style={styles.card}>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Subject</Text><Text style={styles.metaValue}>{report.subject}</Text></View>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Faculty</Text><Text style={styles.metaValue}>{report.faculty_name}</Text></View>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Classroom</Text><Text style={styles.metaValue}>{report.classroom || 'N/A'}</Text></View>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Duration</Text><Text style={styles.metaValue}>{report.duration_minutes} mins</Text></View>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Start Time</Text><Text style={styles.metaValue}>{formatTime(report.started_at)}</Text></View>
-          <View style={[styles.metaRow, { borderBottomWidth: 0 }]}><Text style={styles.metaLabel}>End Time</Text><Text style={styles.metaValue}>{formatTime(report.ended_at)}</Text></View>
-        </AppCard>
-
-        <Text style={styles.sectionTitle}>Core Statistics</Text>
-        <View style={styles.gridContainer}>
-          <AppCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Present</Text>
-            <Text style={[styles.gridValue, { color: colors.success }]}>{report.present_count}</Text>
+        <ScreenSection title="SESSION METADATA">
+          <AppCard style={styles.card}>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Subject</Text><Text style={styles.metaValue}>{report.subject}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Faculty</Text><Text style={styles.metaValue}>{report.faculty_name}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Classroom</Text><Text style={styles.metaValue}>{report.classroom || 'N/A'}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Duration</Text><Text style={styles.metaValue}>{report.duration_minutes} mins</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Start Time</Text><Text style={styles.metaValue}>{formatTime(report.started_at)}</Text></View>
+            <View style={[styles.metaRow, { borderBottomWidth: 0 }]}><Text style={styles.metaLabel}>End Time</Text><Text style={styles.metaValue}>{formatTime(report.ended_at)}</Text></View>
           </AppCard>
-          <AppCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Absent</Text>
-            <Text style={[styles.gridValue, { color: colors.warning }]}>{report.absent_count}</Text>
+        </ScreenSection>
+
+        <ScreenSection title="BEHAVIORAL METRICS">
+          <AppCard style={styles.card}>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Earliest Check-in</Text><Text style={styles.metaValue}>{formatTime(report.earliest_check_in)}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaLabel}>Latest Check-in</Text><Text style={styles.metaValue}>{formatTime(report.latest_check_in)}</Text></View>
+            <View style={[styles.metaRow, { borderBottomWidth: 0 }]}><Text style={styles.metaLabel}>Avg Check-in Delay</Text><Text style={styles.metaValue}>{formatDuration(report.average_check_in_delay_seconds)}</Text></View>
           </AppCard>
-          <AppCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Attendance %</Text>
-            <Text style={[styles.gridValue, { color: colors.primary }]}>{report.attendance_percentage.toFixed(1)}%</Text>
-          </AppCard>
-          <AppCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Fraud Flags</Text>
-            <Text style={[styles.gridValue, { color: report.fraud_attempts > 0 ? colors.error : colors.success }]}>{report.fraud_attempts}</Text>
-          </AppCard>
-        </View>
+        </ScreenSection>
 
-        <Text style={styles.sectionTitle}>Behavioral Metrics</Text>
-        <AppCard style={styles.card}>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Earliest Check-in</Text><Text style={styles.metaValue}>{formatTime(report.earliest_check_in)}</Text></View>
-          <View style={styles.metaRow}><Text style={styles.metaLabel}>Latest Check-in</Text><Text style={styles.metaValue}>{formatTime(report.latest_check_in)}</Text></View>
-          <View style={[styles.metaRow, { borderBottomWidth: 0 }]}><Text style={styles.metaLabel}>Avg Check-in Delay</Text><Text style={styles.metaValue}>{formatDuration(report.average_check_in_delay_seconds)}</Text></View>
-        </AppCard>
-
-
-
-      </ScrollView>
+      </ScreenContent>
     </AppScreen>
   );
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  container: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  headerActions: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: spacing.sm },
-  exportBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: borderRadius.full, borderWidth: 1, borderColor: colors.primary },
-  exportBtnText: { color: colors.primary, fontFamily: typography.fontFamily.semiBold, marginLeft: spacing.xs },
-  sectionTitle: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.sm, marginTop: spacing.lg },
-  card: { padding: spacing.md },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  metaLabel: { fontSize: typography.sizes.body, color: colors.textSecondary },
-  metaValue: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  gridContainer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
-  gridCard: { width: '48%', alignItems: 'center', paddingVertical: spacing.md },
-  gridLabel: { fontSize: typography.sizes.caption, color: colors.textSecondary, marginBottom: spacing.xs },
-  gridValue: { fontSize: typography.sizes.h2, fontFamily: typography.fontFamily.bold }
+  container: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-start',
+    marginBottom: spacing['2xl']
+  },
+  headerTextContainer: {
+    flex: 1,
+    paddingRight: spacing.md,
+  },
+  title: {
+    fontSize: 22,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+    letterSpacing: 0.5,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textTertiary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  exportBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: colors.surface, 
+    paddingHorizontal: spacing.lg, 
+    paddingVertical: spacing.sm, 
+    borderRadius: 30,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  exportBtnText: { 
+    color: colors.primary, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold,
+    marginLeft: spacing.xs,
+    fontSize: 14,
+  },
+  sectionTitle: { 
+    fontSize: 12, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold, 
+    color: colors.textTertiary, 
+    marginBottom: spacing.md, 
+    letterSpacing: 1,
+  },
+  card: { 
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    marginBottom: spacing.xl,
+  },
+  metaRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-start',
+    paddingVertical: spacing.md, 
+    borderBottomWidth: 1, 
+    borderBottomColor: colors.border 
+  },
+  metaLabel: { 
+    fontSize: 14, 
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+    flexShrink: 0,
+    marginRight: spacing.md,
+  },
+  metaValue: { 
+    fontSize: 14, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    flex: 1,
+    textAlign: 'right',
+  },
+  gridContainer: { 
+    flexDirection: 'row', 
+    flexWrap: 'wrap', 
+    justifyContent: 'space-between', 
+    marginBottom: spacing.xl,
+  },
+  gridCard: { 
+    alignItems: 'center', 
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
+    backgroundColor: colors.background,
+  },
+  gridLabel: { 
+    fontSize: 10, 
+    fontFamily: typography.fontFamily.semiBold, 
+    fontWeight: typography.weights.semiBold,
+    color: colors.textSecondary, 
+    marginBottom: spacing.sm,
+    textTransform: 'uppercase',
+  },
+  gridValue: { 
+    fontSize: 24, 
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+  }
 });

@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { authService } from '../../services/authService';
-import { useTheme, typography } from '../../theme';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
+import { AppScreen, ScreenContent } from '../../components/layout';
+import { AppInput } from '../../components/ui/AppInput';
+import { AppButton } from '../../components/ui/AppButton';
+import { AppCard } from '../../components/ui/AppCard';
+import { ShieldCheck } from 'phosphor-react-native';
 
 export const ChangePasswordScreen = ({ navigation }: any) => {
   const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+  
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -40,82 +46,108 @@ export const ChangePasswordScreen = ({ navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom', 'left', 'right']}>
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Change Password</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Enter your current password to set a new one.</Text>
+    <AppScreen backgroundColor={colors.background} padded>
+      <ScreenContent style={styles.container}>
+        <View style={styles.content}>
+          <View style={styles.header}>
+            <View style={styles.iconCircle}>
+              <ShieldCheck size={28} color={colors.background} weight="fill" />
+            </View>
+            <Text style={styles.title}>Secure Password</Text>
+            <Text style={styles.subtitle}>Update your authentication credentials</Text>
+          </View>
 
-        <Text style={[styles.label, { color: colors.textSecondary }]}>Current Password</Text>
-        <TextInput
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-          secureTextEntry
-        />
+          <AppCard style={styles.card}>
+            <AppInput
+              label="CURRENT PASSWORD"
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              secureTextEntry
+              isPassword
+              placeholder="Enter current password"
+            />
+            <AppInput
+              label="NEW PASSWORD"
+              value={newPassword}
+              onChangeText={setNewPassword}
+              secureTextEntry
+              isPassword
+              placeholder="Enter new password"
+            />
+            <AppInput
+              label="CONFIRM NEW PASSWORD"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              isPassword
+              placeholder="Confirm new password"
+            />
 
-        <Text style={[styles.label, { color: colors.textSecondary }]}>New Password</Text>
-        <TextInput
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-          value={newPassword}
-          onChangeText={setNewPassword}
-          secureTextEntry
-        />
-
-        <Text style={[styles.label, { color: colors.textSecondary }]}>Confirm New Password</Text>
-        <TextInput
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          secureTextEntry
-        />
-
-        <TouchableOpacity 
-          style={[styles.button, { backgroundColor: loading ? colors.border : colors.primary }]} 
-          onPress={handleSave}
-          disabled={loading}
-        >
-          <Text style={styles.buttonText}>{loading ? 'Saving...' : 'Change Password'}</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+            <AppButton 
+              title="Update Password"
+              variant="primary"
+              size="lg"
+              onPress={handleSave}
+              loading={loading}
+              fullWidth
+              style={styles.submitButton}
+            />
+          </AppCard>
+        </View>
+      </ScreenContent>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: Colors) => StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 20 },
+  content: { 
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xl, 
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: spacing.xl,
+    marginTop: spacing.xl,
+  },
+  iconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   title: {
-    fontFamily: typography.fontFamily.bold,
     fontSize: 24,
-    marginBottom: 8,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+    textAlign: 'center',
   },
   subtitle: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: 16,
-    marginBottom: 24,
+    fontSize: 12,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textTertiary,
+    textAlign: 'center',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
-  label: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 14,
-    marginBottom: 8,
+  card: {
+    padding: spacing.md,
+    backgroundColor: colors.background,
+    gap: spacing.md,
   },
-  input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 16,
-    marginBottom: 16,
-  },
-  button: {
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontFamily: typography.fontFamily.semibold,
-    fontSize: 16,
+  submitButton: {
+    marginTop: spacing.md,
+    borderRadius: 30,
   },
 });

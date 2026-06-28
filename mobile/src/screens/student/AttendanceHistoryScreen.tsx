@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { studentService } from '../../services/studentService';
 import { AttendanceHistoryItem } from '../../types/attendance';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
 import { AppEmptyState } from '../../components/ui/AppEmptyState';
@@ -46,7 +46,7 @@ export const AttendanceHistoryScreen = () => {
     const isWarning = safeStatus === 'LATE';
 
     return (
-      <AppCard style={styles.card} elevation="sm" padded={false}>
+      <AppCard style={styles.card} padded={false}>
         <View style={styles.cardContent}>
           <View style={styles.leftCol}>
             <Text style={styles.subjectText}>{safeSubject}</Text>
@@ -64,12 +64,15 @@ export const AttendanceHistoryScreen = () => {
   };
 
   return (
-    <AppScreen scrollable={false} backgroundColor={colors.background}>
+    <AppScreen backgroundColor={colors.background}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Attendance History</Text>
+      </View>
       {loading ? (
         <View style={styles.loadingContainer}>
-          <AppSkeletonLoader height={80} style={{ marginBottom: spacing.md }} />
-          <AppSkeletonLoader height={80} style={{ marginBottom: spacing.md }} />
-          <AppSkeletonLoader height={80} style={{ marginBottom: spacing.md }} />
+          <AppSkeletonLoader height={100} style={{ marginBottom: spacing.lg, borderRadius: 24 }} />
+          <AppSkeletonLoader height={100} style={{ marginBottom: spacing.lg, borderRadius: 24 }} />
+          <AppSkeletonLoader height={100} style={{ marginBottom: spacing.lg, borderRadius: 24 }} />
         </View>
       ) : (
         <FlatList
@@ -90,25 +93,37 @@ export const AttendanceHistoryScreen = () => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
+  header: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+  },
   loadingContainer: {
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
   listContainer: {
-    padding: spacing.lg,
+    padding: spacing.xl,
     paddingBottom: spacing['4xl'],
   },
   card: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
+    backgroundColor: colors.background,
   },
   cardContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
   leftCol: {
     flex: 1,
-    marginRight: spacing.sm,
+    marginRight: spacing.md,
   },
   rightCol: {
     justifyContent: 'center',
@@ -116,10 +131,10 @@ const getStyles = (colors: Colors) => StyleSheet.create({
   },
   subjectText: {
     fontSize: typography.sizes.bodyLarge,
-    fontFamily: typography.fontFamily.semiBold,
-    fontWeight: typography.weights.semiBold,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   dateText: {
     fontSize: typography.sizes.bodySmall,

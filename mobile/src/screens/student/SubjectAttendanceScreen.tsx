@@ -1,26 +1,50 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
-import { studentService } from '../../services/studentService';
-import { SubjectAttendance } from '../../types/attendance';
-import { ListItem } from '../../components/ListItem';
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { AppScreen } from '../../components/layout/AppScreen';
+import { AppEmptyState } from '../../components/ui/AppEmptyState';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography } from '../../theme/tokens';
 
 export const SubjectAttendanceScreen = () => {
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Subject-wise Attendance</Text>
-      <View style={styles.center}>
-        <Text style={styles.empty}>This feature is coming soon in Phase 5B.</Text>
+    <AppScreen backgroundColor={colors.background}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Subject Attendance</Text>
+        </View>
+        <View style={styles.center}>
+          <AppEmptyState
+            title="Coming Soon"
+            description="This feature is scheduled for Phase 5B."
+          />
+        </View>
       </View>
-    </View>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F2F7', padding: 16 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, marginTop: 40 },
-  percent: { fontSize: 16, fontWeight: 'bold' },
-  success: { color: '#34C759' },
-  danger: { color: '#FF3B30' },
-  empty: { textAlign: 'center', color: '#888', marginTop: 20 },
+const getStyles = (colors: Colors) => StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  title: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+  },
 });

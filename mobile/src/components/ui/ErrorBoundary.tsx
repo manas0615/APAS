@@ -1,6 +1,9 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { AppButton } from './AppButton';
+import { useTheme } from '../../theme';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
+import { AppScreen } from '../layout';
 
 interface Props {
   children: ReactNode;
@@ -10,6 +13,29 @@ interface State {
   hasError: boolean;
   error: Error | null;
 }
+
+const ErrorContent: React.FC<{ error: Error; onReset: () => void }> = ({ error, onReset }) => {
+  const { colors } = useTheme();
+
+  return (
+    <AppScreen padded backgroundColor={colors.background}>
+      <View style={styles.content}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Something went wrong</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          The application encountered an unexpected error.
+        </Text>
+        <View style={[styles.errorContainer, { backgroundColor: colors.surfaceDark }]}>
+          <Text style={[styles.errorText, { color: colors.error }]}>{error.message}</Text>
+        </View>
+        <AppButton
+          title="Try Again"
+          onPress={onReset}
+          fullWidth
+        />
+      </View>
+    </AppScreen>
+  );
+};
 
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
@@ -30,27 +56,8 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   public render() {
-    if (this.state.hasError) {
-      return (
-        <SafeAreaView style={styles.container}>
-          <View style={styles.content}>
-            <Text style={styles.title}>Something went wrong</Text>
-            <Text style={styles.subtitle}>
-              The application encountered an unexpected error.
-            </Text>
-            {this.state.error && (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{this.state.error.message}</Text>
-              </View>
-            )}
-            <AppButton
-              title="Try Again"
-              onPress={this.handleReset}
-              style={styles.button}
-            />
-          </View>
-        </SafeAreaView>
-      );
+    if (this.state.hasError && this.state.error) {
+      return <ErrorContent error={this.state.error} onReset={this.handleReset} />;
     }
 
     return this.props.children;
@@ -58,41 +65,30 @@ export class ErrorBoundary extends Component<Props, State> {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-  },
   content: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 8,
+    fontSize: typography.sizes.h2,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold as any,
+    marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: 16,
-    color: '#4B5563',
+    fontSize: typography.sizes.body,
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: spacing.xl,
   },
   errorContainer: {
-    backgroundColor: '#FEE2E2',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 24,
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.xl,
     width: '100%',
   },
   errorText: {
-    color: '#991B1B',
-    fontSize: 14,
+    fontSize: typography.sizes.caption,
     fontFamily: 'monospace',
-  },
-  button: {
-    width: '100%',
   },
 });

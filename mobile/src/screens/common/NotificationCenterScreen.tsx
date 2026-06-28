@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
 import { apiClient } from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { Ionicons } from '@expo/vector-icons';
+import { AppScreen } from '../../components/layout/AppScreen';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
+import { AppEmptyState } from '../../components/ui/AppEmptyState';
 
 interface Notification {
   id: string;
@@ -16,6 +20,9 @@ interface Notification {
 }
 
 export const NotificationCenterScreen = () => {
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+  
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -86,14 +93,15 @@ export const NotificationCenterScreen = () => {
   };
 
   const getIconColor = (severity: string) => {
-    if (severity === 'CRITICAL') return '#FF3B30';
-    if (severity === 'WARNING') return '#FF9500';
-    return '#007AFF';
+    if (severity === 'CRITICAL') return colors.error;
+    if (severity === 'WARNING') return colors.warning;
+    return colors.primary;
   };
 
   const renderItem = ({ item }: { item: Notification }) => (
-    <View style={[styles.notificationCard, !item.is_read && styles.unreadCard]}>
-      <View style={styles.iconContainer}>
+    <View style={styles.notificationCard}>
+      {!item.is_read && <View style={styles.unreadDot} />}
+      <View style={[styles.iconContainer, { backgroundColor: colors.surface }]}>
         <Ionicons 
           name={getIconName(item.severity)} 
           size={24} 
@@ -102,7 +110,7 @@ export const NotificationCenterScreen = () => {
       </View>
       <View style={styles.contentContainer}>
         <View style={styles.headerRow}>
-          <Text style={styles.title}>{item.title}</Text>
+          <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.time}>{formatTime(item.created_at)}</Text>
         </View>
         <Text style={styles.message}>{item.message}</Text>
@@ -111,89 +119,131 @@ export const NotificationCenterScreen = () => {
   );
 
   return (
-    <View style={styles.container}>
-      {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" style={styles.loader} />
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          onEndReached={() => {
-            if (hasMore && !loading && !refreshing) {
-              fetchNotifications();
+    <AppScreen backgroundColor={colors.background}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+          <Text style={styles.headerSubtitle}>YOUR RECENT ALERTS</Text>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
+        ) : (
+          <FlatList
+            data={notifications}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={styles.list}
+            onEndReached={() => {
+              if (hasMore && !loading && !refreshing) {
+                fetchNotifications();
+              }
+            }}
+            onEndReachedThreshold={0.5}
+            refreshControl={
+              <RefreshControl 
+                refreshing={refreshing} 
+                onRefresh={() => { setRefreshing(true); fetchNotifications(true); }}
+                tintColor={colors.primary}
+              />
             }
-          }}
-          onEndReachedThreshold={0.5}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchNotifications(true); }} />
-          }
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No notifications</Text>
-          }
-          ListFooterComponent={
-            hasMore && !loading && notifications.length > 0 ? (
-              <ActivityIndicator size="small" color="#007AFF" style={{ margin: 10 }} />
-            ) : null
-          }
-        />
-      )}
-    </View>
+            ListEmptyComponent={
+              <AppEmptyState
+                title="No Notifications"
+                description="You're all caught up! There are no new alerts right now."
+                style={{ marginTop: spacing['4xl'] }}
+              />
+            }
+            ListFooterComponent={
+              hasMore && !loading && notifications.length > 0 ? (
+                <ActivityIndicator size="small" color={colors.primary} style={{ margin: spacing.lg }} />
+              ) : null
+            }
+          />
+        )}
+      </View>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F2F7' },
+const getStyles = (colors: Colors) => StyleSheet.create({
+  container: { flex: 1 },
   loader: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: 16 },
+  header: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textTertiary,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+  list: { 
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing['4xl'],
+  },
   notificationCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    backgroundColor: colors.background,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    position: 'relative',
   },
-  unreadCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: '#007AFF',
+  unreadDot: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
   },
   iconContainer: {
-    marginRight: 12,
+    marginRight: spacing.md,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   contentContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   title: {
+    flex: 1,
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1C1C1E',
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginRight: spacing.sm,
   },
   time: {
     fontSize: 12,
-    color: '#8E8E93',
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textTertiary,
   },
   message: {
     fontSize: 14,
-    color: '#3A3A3C',
+    fontFamily: typography.fontFamily.regular,
+    color: colors.textSecondary,
     lineHeight: 20,
   },
-  emptyText: {
-    textAlign: 'center',
-    marginTop: 40,
-    color: '#8E8E93',
-    fontSize: 16,
-  }
 });

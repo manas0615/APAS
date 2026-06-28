@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from 'react-native';
-import { AppScreen } from '../components/ui/AppScreen';
+import { AppScreen } from '../components/layout/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppBadge } from '../components/ui/AppBadge';
 import { AppButton } from '../components/ui/AppButton';
 import { useTheme, useStyles, Colors } from '../theme';
-import { spacing, typography, borderRadius } from '../theme/tokens';
+import { spacing, typography } from '../theme/tokens';
 import { earlyWarningService } from '../services/earlyWarningService';
 import { EarlyWarningAlert, AlertStatus, AlertSeverity } from '../types/earlyWarning';
 
@@ -86,6 +86,7 @@ export const EarlyWarningCenter = () => {
             title="Resolve" 
             size="sm" 
             variant="outline"
+            style={styles.resolveButton}
             onPress={() => handleResolve(item.id)} 
           />
         )}
@@ -95,16 +96,29 @@ export const EarlyWarningCenter = () => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
+      <View style={styles.headerContainer}>
+        <Text style={styles.pageTitle}>Warning Center</Text>
+        <Text style={styles.pageSubtitle}>Monitor and resolve student alerts</Text>
+      </View>
+      
       <View style={styles.filterContainer}>
-        {(['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED'] as const).map(status => (
-          <TouchableOpacity 
-            key={status} 
-            style={[styles.filterChip, filterStatus === status && { backgroundColor: colors.primary }]}
-            onPress={() => setFilterStatus(status)}
-          >
-            <Text style={[styles.filterText, filterStatus === status && { color: '#FFF' }]}>{status}</Text>
-          </TouchableOpacity>
-        ))}
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED'] as const}
+          keyExtractor={(item) => item}
+          renderItem={({ item: status }) => (
+            <TouchableOpacity 
+              style={[styles.filterChip, filterStatus === status && styles.filterChipActive]}
+              onPress={() => setFilterStatus(status)}
+            >
+              <Text style={[styles.filterText, filterStatus === status && styles.filterTextActive]}>
+                {status.replace('_', ' ')}
+              </Text>
+            </TouchableOpacity>
+          )}
+          contentContainerStyle={{ paddingHorizontal: spacing.xl, gap: spacing.sm }}
+        />
       </View>
       
       <FlatList
@@ -120,20 +134,125 @@ export const EarlyWarningCenter = () => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  listContainer: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  filterContainer: { flexDirection: 'row', padding: spacing.md, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  filterChip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: borderRadius.full, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  filterText: { fontSize: typography.sizes.caption, color: colors.textSecondary, fontFamily: typography.fontFamily.medium },
-  card: { marginBottom: spacing.md },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.sm },
-  studentInfo: { flex: 1 },
-  studentName: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  studentPrn: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  ruleContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
-  severityDot: { width: 8, height: 8, borderRadius: 4, marginRight: spacing.sm },
-  ruleName: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.medium, color: colors.textPrimary },
-  message: { fontSize: typography.sizes.body, color: colors.textSecondary, marginBottom: spacing.md },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  dateText: { fontSize: typography.sizes.caption, color: colors.textTertiary },
-  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl },
+  headerContainer: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+  },
+  pageTitle: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  pageSubtitle: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+  },
+  filterContainer: {
+    marginBottom: spacing.md,
+  },
+  filterChip: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: 30, // Pill shaped
+    backgroundColor: colors.surface,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  filterText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+  },
+  filterTextActive: {
+    color: '#FFF',
+  },
+  listContainer: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing['4xl'],
+  },
+  card: {
+    marginBottom: spacing.xl,
+    borderRadius: 24, // Rounded cards
+    backgroundColor: colors.background,
+    padding: spacing.xl,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.md,
+  },
+  studentInfo: {
+    flex: 1,
+  },
+  studentName: {
+    fontSize: 20,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  studentPrn: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+  },
+  ruleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  severityDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginRight: spacing.sm,
+  },
+  ruleName: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textPrimary,
+  },
+  message: {
+    fontSize: 15,
+    fontFamily: typography.fontFamily.regular,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+    lineHeight: 22,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dateText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textTertiary,
+  },
+  resolveButton: {
+    borderRadius: 30, // Pill shaped button
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: colors.textSecondary,
+    fontFamily: typography.fontFamily.medium,
+    marginTop: spacing['4xl'],
+    fontSize: 16,
+  },
 });

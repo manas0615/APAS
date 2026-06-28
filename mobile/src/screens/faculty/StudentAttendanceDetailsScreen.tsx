@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
 import { useTheme, useStyles, Colors } from '../../theme';
@@ -88,8 +88,8 @@ export const StudentAttendanceDetailsScreen = ({ route }: any) => {
       <Text style={styles.sectionTitle}>Subject Breakdown</Text>
       {summary.subjects.map(sub => (
         <View key={sub.subject_name} style={styles.subjectRow}>
-          <View>
-            <Text style={styles.subjectName}>{sub.subject_name}</Text>
+          <View style={{ flex: 1, paddingRight: spacing.md }}>
+            <Text style={styles.subjectName} numberOfLines={1}>{sub.subject_name}</Text>
             <Text style={styles.subjectMetrics}>Present: {sub.present_sessions} | Absent: {sub.absent_sessions}</Text>
           </View>
           <Text style={[styles.subjectPerc, sub.attendance_percentage < 75 && { color: colors.error }]}>
@@ -106,7 +106,7 @@ export const StudentAttendanceDetailsScreen = ({ route }: any) => {
     return (
       <View style={styles.historyCard}>
         <View style={styles.historyHeader}>
-          <Text style={styles.historySubject}>{item.subject}</Text>
+          <Text style={[styles.historySubject, { flex: 1, paddingRight: spacing.sm }]} numberOfLines={1}>{item.subject}</Text>
           <Text style={styles.historyDate}>{new Date(item.date).toLocaleDateString()}</Text>
         </View>
         <View style={styles.historyDetails}>
@@ -135,26 +135,38 @@ export const StudentAttendanceDetailsScreen = ({ route }: any) => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  listContainer: { padding: spacing.md, paddingBottom: spacing['4xl'] },
+  listContainer: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
   headerContainer: { marginBottom: spacing.md },
-  summaryCard: { marginBottom: spacing.lg },
-  nameText: { fontSize: typography.sizes.h2, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.sm },
-  percRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
-  percText: { fontSize: typography.sizes.h1, fontFamily: typography.fontFamily.bold, color: colors.success },
-  gridContainer: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.background, padding: spacing.sm, borderRadius: 8 },
+  summaryCard: { 
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    marginBottom: spacing['2xl'] 
+  },
+  nameText: { fontSize: 24, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary, marginBottom: spacing.md },
+  percRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xl },
+  percText: { fontSize: 40, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.success },
+  gridContainer: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surface, padding: spacing.lg, borderRadius: 16 },
   gridItem: { alignItems: 'center' },
-  gridLabel: { fontSize: typography.sizes.caption, color: colors.textTertiary, marginBottom: 2 },
-  gridValue: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  sectionTitle: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md },
-  subjectRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  subjectName: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  subjectMetrics: { fontSize: typography.sizes.caption, color: colors.textSecondary, marginTop: 2 },
-  subjectPerc: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.bold, color: colors.success },
-  historyCard: { backgroundColor: colors.surface, padding: spacing.md, borderRadius: borderRadius.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border },
-  historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
-  historySubject: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  historyDate: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  historyDetails: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  historyMethod: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl },
+  gridLabel: { fontSize: 12, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textTertiary, textTransform: 'uppercase', marginBottom: spacing.xs },
+  gridValue: { fontSize: 20, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary },
+  sectionTitle: { fontSize: 20, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary, marginBottom: spacing.lg },
+  subjectRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.md },
+  subjectName: { fontSize: 16, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary, marginBottom: spacing.sm },
+  subjectMetrics: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textSecondary },
+  subjectPerc: { fontSize: 18, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.success },
+  historyCard: { 
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 4,
+    marginBottom: spacing.lg,
+  },
+  historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  historySubject: { fontSize: 18, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary },
+  historyDate: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textSecondary },
+  historyDetails: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  historyMethod: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textSecondary },
+  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing['4xl'], fontFamily: typography.fontFamily.medium, fontSize: 16 },
 });

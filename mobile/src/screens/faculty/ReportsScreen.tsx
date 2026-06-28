@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput } from 'react-native';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppButton } from '../../components/ui/AppButton';
 import { useTheme, useStyles, Colors } from '../../theme';
@@ -92,8 +92,9 @@ export const ReportsScreen = ({ navigation }: any) => {
           />
           <AppButton 
             title="Generate Custom Report" 
+            size="lg"
             onPress={() => handleReportSelect('custom', customStart, customEnd)}
-            style={{ marginTop: spacing.md }}
+            style={{ marginTop: spacing.xl, borderRadius: 30 }}
           />
         </AppCard>
 
@@ -103,13 +104,30 @@ export const ReportsScreen = ({ navigation }: any) => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  container: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  title: { fontSize: typography.sizes.h2, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.xs },
-  subtitle: { fontSize: typography.sizes.body, color: colors.textSecondary, marginBottom: spacing.xl },
-  card: { marginBottom: spacing.lg, padding: spacing.md },
-  cardTitle: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary, marginBottom: spacing.md },
-  row: { paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowText: { fontSize: typography.sizes.bodyLarge, color: colors.primary, fontFamily: typography.fontFamily.medium },
-  label: { fontSize: typography.sizes.caption, color: colors.textSecondary, marginBottom: spacing.xs, marginTop: spacing.sm },
-  input: { borderWidth: 1, borderRadius: 8, padding: spacing.sm, fontSize: typography.sizes.body }
+  container: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
+  title: { fontSize: 28, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md },
+  subtitle: { fontSize: 16, fontFamily: typography.fontFamily.medium, color: colors.textSecondary, marginBottom: spacing['2xl'] },
+  card: { 
+    marginBottom: spacing.xl, 
+    padding: spacing.xl, 
+    borderRadius: 24, 
+    backgroundColor: colors.background, 
+    shadowColor: colors.textPrimary, 
+    shadowOffset: { width: 0, height: 8 }, 
+    shadowOpacity: 0.08, 
+    shadowRadius: 24, 
+    elevation: 8 
+  },
+  cardTitle: { fontSize: 20, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.lg },
+  row: { paddingVertical: spacing.lg, borderBottomWidth: 0 },
+  rowText: { fontSize: 18, color: colors.primary, fontFamily: typography.fontFamily.bold },
+  label: { fontSize: 14, fontFamily: typography.fontFamily.semiBold, color: colors.textSecondary, marginBottom: spacing.sm, marginTop: spacing.md },
+  input: { 
+    borderWidth: 0, 
+    borderRadius: 16, 
+    padding: spacing.lg, 
+    fontSize: 16, 
+    backgroundColor: colors.surface, 
+    fontFamily: typography.fontFamily.medium 
+  }
 });

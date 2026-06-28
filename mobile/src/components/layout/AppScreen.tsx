@@ -2,41 +2,31 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
   ViewProps,
-  ScrollViewProps,
+  StatusBar,
 } from 'react-native';
-import { SafeAreaView, Edge } from 'react-native-safe-area-context';
+import { Edge, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme';
 import { spacing } from '../../theme/tokens';
 
-interface AppScreenProps extends ViewProps {
+export interface AppScreenProps extends ViewProps {
   children: React.ReactNode;
-  /**
-   * If true, wraps the content in a ScrollView.
-   * Use false if you are rendering a FlatList/FlashList.
-   */
-  scrollable?: boolean;
-  /**
-   * Apply default horizontal padding? Defaults to true.
-   */
-  padded?: boolean;
   /**
    * Background color override. Defaults to theme.colors.background.
    */
   backgroundColor?: string;
   /**
-   * Optional ScrollView props.
+   * Apply default horizontal padding? Defaults to true.
    */
-  scrollViewProps?: ScrollViewProps;
+  padded?: boolean;
   /**
    * Specific safe area edges to apply. Defaults to ['top', 'bottom', 'left', 'right'].
    */
   edges?: Edge[];
   /**
-   * If true, avoids applying a background color to the SafeAreaView.
+   * If true, avoids applying a background color to the root view.
    * Useful when a header has a different color.
    */
   transparentSafeArea?: boolean;
@@ -44,56 +34,42 @@ interface AppScreenProps extends ViewProps {
 
 export const AppScreen: React.FC<AppScreenProps> = ({
   children,
-  scrollable = false,
-  padded = true,
   backgroundColor,
-  scrollViewProps,
+  padded = false,
   edges = ['top', 'bottom', 'left', 'right'],
   transparentSafeArea = false,
   style,
   ...rest
 }) => {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const actualBackgroundColor = backgroundColor || colors.background;
 
-  const content = (
-    <View
-      style={[
-        styles.inner,
-        padded && styles.padded,
-        style,
-      ]}
-      {...rest}
-    >
-      {children}
-    </View>
-  );
-
-  const MainContainer = scrollable ? ScrollView : View;
+  // Explicit padding guarantees consistent behavior across devices vs SafeAreaView
+  const safeAreaPadding = {
+    paddingTop: edges.includes('top') ? Math.max(insets.top, Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0) : 0,
+    paddingBottom: edges.includes('bottom') ? Math.max(insets.bottom, 0) : 0,
+    paddingLeft: edges.includes('left') ? Math.max(insets.left, 0) : 0,
+    paddingRight: edges.includes('right') ? Math.max(insets.right, 0) : 0,
+  };
 
   return (
-    <SafeAreaView
+    <View
       style={[
         styles.safeArea,
         !transparentSafeArea && { backgroundColor: actualBackgroundColor },
+        safeAreaPadding,
       ]}
-      edges={edges}
     >
       <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <MainContainer
-          style={styles.mainContainer}
-          contentContainerStyle={scrollable ? styles.scrollContent : undefined}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          {...(scrollable ? scrollViewProps : {})}
-        >
-          {content}
-        </MainContainer>
+        <View style={[styles.inner, padded && styles.padded, style]} {...rest}>
+          {children}
+        </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -103,12 +79,6 @@ const styles = StyleSheet.create({
   },
   keyboardAvoidingView: {
     flex: 1,
-  },
-  mainContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
   },
   inner: {
     flex: 1,

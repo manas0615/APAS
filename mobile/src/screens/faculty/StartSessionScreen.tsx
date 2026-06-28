@@ -1,12 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TextInput, ScrollView, Alert, ActivityIndicator, TouchableOpacity, Modal, FlatList } from 'react-native';
-import { Button } from '../../components/Button';
+import { AppScreen, ScreenHeader, ScreenContent, BottomActionArea, CardStack, ResponsiveRow } from '../../components/layout';
+import { AppButton } from '../../components/ui/AppButton';
+import { AppCard } from '../../components/ui/AppCard';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography } from '../../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { facultyService } from '../../services/facultyService';
 import { metadataService } from '../../services/metadataService';
 import { Department, ClassEntity } from '../../types/metadata';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 export const StartSessionScreen = ({ navigation }: any) => {
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+  const insets = useSafeAreaInsets();
+
   const [selectedSubject, setSelectedSubject] = useState<any>(null);
   const [classroom, setClassroom] = useState('');
   const [lectureType, setLectureType] = useState('LECTURE');
@@ -138,16 +147,18 @@ export const StartSessionScreen = ({ navigation }: any) => {
   };
 
   const renderDropdown = (label: string, value: string | number | null, onPress: () => void, disabled: boolean = false) => (
-    <View style={{ marginBottom: 16 }}>
+    <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
       <TouchableOpacity 
         style={[styles.dropdown, disabled && styles.dropdownDisabled]} 
         onPress={onPress}
         disabled={disabled}
+        activeOpacity={0.8}
       >
-        <Text style={value ? styles.dropdownText : styles.placeholderText}>
+        <Text style={value !== null ? styles.dropdownText : styles.placeholderText}>
           {value !== null ? value.toString() : `Select ${label.replace(' *', '')}`}
         </Text>
+        <Ionicons name="chevron-down" size={20} color={disabled ? colors.textTertiary : colors.textSecondary} />
       </TouchableOpacity>
     </View>
   );
@@ -161,119 +172,141 @@ export const StartSessionScreen = ({ navigation }: any) => {
     keyExtractor: (item: any) => string, 
     renderLabel: (item: any) => string
   ) => (
-    <Modal visible={visible} animationType="slide">
-      <SafeAreaView style={styles.modalContainer}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+      <View style={styles.modalContainer}>
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>{title}</Text>
-          <TouchableOpacity onPress={onClose}>
-            <Text style={styles.closeText}>Close</Text>
+          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <Ionicons name="close" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
         <FlatList
           data={data}
           keyExtractor={keyExtractor}
+          contentContainerStyle={styles.modalList}
           renderItem={({ item }) => (
             <TouchableOpacity 
               style={styles.modalItem}
               onPress={() => onSelect(item)}
+              activeOpacity={0.7}
             >
               <Text style={styles.modalItemText}>{renderLabel(item)}</Text>
             </TouchableOpacity>
           )}
         />
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 
   if (loadingMeta) {
     return (
-      <SafeAreaView style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#007AFF" />
-      </SafeAreaView>
+      <AppScreen backgroundColor={colors.background}>
+        <View style={[styles.centerContent, { flex: 1 }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      </AppScreen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>Start New Session</Text>
-
-        {renderDropdown(
-          'Department *',
-          selectedDept ? selectedDept.name : null,
-          () => setShowDeptModal(true)
-        )}
-
-        {renderDropdown(
-          'Academic Year *',
-          selectedYear,
-          () => setShowYearModal(true),
-          !selectedDept
-        )}
-
-        {renderDropdown(
-          'Semester *',
-          selectedSemester ? `Semester ${selectedSemester}` : null,
-          () => setShowSemesterModal(true),
-          !selectedYear
-        )}
-
-        {renderDropdown(
-          'Division *',
-          selectedDivision,
-          () => setShowDivisionModal(true),
-          !selectedSemester
-        )}
-
-        {renderDropdown(
-          'Subject *',
-          selectedSubject ? selectedSubject.subject_name : null,
-          () => setShowSubjectModal(true)
-        )}
-
-        <Text style={styles.label}>Classroom</Text>
-        <TextInput 
-          style={styles.input} 
-          placeholder="e.g. Room 302" 
-          value={classroom} 
-          onChangeText={setClassroom} 
-        />
-
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Type (LECTURE/LAB)</Text>
-            <TextInput 
-              style={styles.input} 
-              value={lectureType} 
-              onChangeText={setLectureType} 
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Duration (mins)</Text>
-            <TextInput 
-              style={styles.input} 
-              keyboardType="numeric" 
-              value={duration} 
-              onChangeText={setDuration} 
-            />
-          </View>
-        </View>
-
-        <View style={styles.actions}>
-          {submitting ? (
-            <ActivityIndicator size="large" color="#007AFF" />
-          ) : (
-            <Button title="Start Session & Broadcast" onPress={handleStartSession} />
+    <AppScreen backgroundColor={colors.background}>
+      <ScreenHeader 
+        title="Start Session" 
+        subtitle="Configure and launch a new lecture"
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+      />
+      <ScreenContent>
+        <AppCard style={styles.formCard}>
+          {renderDropdown(
+            'Department *',
+            selectedDept ? selectedDept.name : null,
+            () => setShowDeptModal(true)
           )}
-          <Button 
+
+          {renderDropdown(
+            'Academic Year *',
+            selectedYear,
+            () => setShowYearModal(true),
+            !selectedDept
+          )}
+
+          {renderDropdown(
+            'Semester *',
+            selectedSemester ? `Semester ${selectedSemester}` : null,
+            () => setShowSemesterModal(true),
+            !selectedYear
+          )}
+
+          {renderDropdown(
+            'Division *',
+            selectedDivision,
+            () => setShowDivisionModal(true),
+            !selectedSemester
+          )}
+
+          {renderDropdown(
+            'Subject *',
+            selectedSubject ? selectedSubject.subject_name : null,
+            () => setShowSubjectModal(true)
+          )}
+        </AppCard>
+
+        <AppCard style={styles.formCard}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Classroom</Text>
+            <TextInput 
+              style={styles.textInput} 
+              placeholder="e.g. Room 302" 
+              placeholderTextColor={colors.textTertiary}
+              value={classroom} 
+              onChangeText={setClassroom} 
+            />
+          </View>
+
+          <ResponsiveRow gap="md">
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Type (LECTURE/LAB)</Text>
+              <TextInput 
+                style={styles.textInput} 
+                value={lectureType} 
+                onChangeText={setLectureType} 
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Duration (mins)</Text>
+              <TextInput 
+                style={styles.textInput} 
+                keyboardType="numeric" 
+                value={duration} 
+                onChangeText={setDuration} 
+              />
+            </View>
+          </ResponsiveRow>
+        </AppCard>
+      </ScreenContent>
+      <BottomActionArea transparent>
+        <CardStack gap="md">
+          <AppButton 
+            title="Start Session & Broadcast" 
+            onPress={handleStartSession} 
+            loading={submitting}
+            size="lg"
+            fullWidth
+            style={styles.primaryButton}
+          />
+          <AppButton 
             title="Cancel" 
-            variant="secondary" 
+            variant="outline" 
             onPress={() => navigation.goBack()} 
             disabled={submitting} 
+            size="lg"
+            fullWidth
           />
-        </View>
-      </ScrollView>
+        </CardStack>
+      </BottomActionArea>
 
+      {/* Modals */}
       {renderModal(
         showDeptModal, 
         'Select Department', 
@@ -323,57 +356,127 @@ export const StartSessionScreen = ({ navigation }: any) => {
         (item) => item.id,
         (item) => item.subject_name
       )}
-    </SafeAreaView>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F2F2F7' },
-  container: { padding: 16, paddingBottom: 40 },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24, marginTop: 10 },
-  label: { fontSize: 14, fontWeight: '600', color: '#666', marginBottom: 8 },
-  input: { 
-    backgroundColor: '#FFF', 
-    borderWidth: 1, 
-    borderColor: '#E5E5EA', 
-    borderRadius: 8, 
-    padding: 12, 
+const getStyles = (colors: Colors) => StyleSheet.create({
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  container: { 
+    paddingHorizontal: spacing.xl, 
+    paddingBottom: spacing['4xl'],
+  },
+  headerContainer: {
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
+  },
+  pageTitle: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  pageSubtitle: {
     fontSize: 16,
-    marginBottom: 16
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+  },
+  formCard: {
+    marginBottom: spacing.md,
+    backgroundColor: colors.background,
+    padding: spacing.md,
+  },
+  inputGroup: {
+    marginBottom: spacing.md,
+  },
+  label: { 
+    fontSize: 12, 
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textTertiary, 
+    textTransform: 'uppercase',
+    marginBottom: spacing.sm 
+  },
+  textInput: { 
+    backgroundColor: colors.surface, 
+    borderRadius: 12, 
+    padding: spacing.md, 
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textPrimary,
   },
   dropdown: {
-    backgroundColor: '#FFF', 
-    borderWidth: 1, 
-    borderColor: '#E5E5EA', 
-    borderRadius: 8, 
-    padding: 12, 
-    justifyContent: 'center'
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.surface, 
+    borderRadius: 12, 
+    padding: spacing.md, 
   },
   dropdownDisabled: {
-    backgroundColor: '#EFEFEF',
+    opacity: 0.6,
   },
-  dropdownText: { fontSize: 16, color: '#000' },
-  placeholderText: { fontSize: 16, color: '#999' },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  half: { width: '48%' },
-  actions: { marginTop: 24, gap: 12 },
-  modalContainer: { flex: 1, backgroundColor: '#F2F2F7' },
+  dropdownText: { 
+    fontSize: 16, 
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textPrimary 
+  },
+  placeholderText: { 
+    fontSize: 16, 
+    fontFamily: typography.fontFamily.regular,
+    color: colors.textTertiary 
+  },
+
+  actions: { 
+    marginTop: spacing.md, 
+    gap: spacing.sm 
+  },
+  primaryButton: {
+    borderRadius: 30, // Pill
+  },
+  secondaryButton: {
+    borderRadius: 30, // Pill
+  },
+  modalContainer: { 
+    flex: 1, 
+    backgroundColor: colors.background,
+  },
   modalHeader: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
-    padding: 16, 
-    backgroundColor: '#FFF', 
-    borderBottomWidth: 1, 
-    borderBottomColor: '#E5E5EA' 
+    padding: spacing.md,
+    backgroundColor: colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  modalTitle: { fontSize: 18, fontWeight: '600' },
-  closeText: { fontSize: 16, color: '#007AFF' },
+  modalTitle: { 
+    fontSize: 20, 
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary 
+  },
+  closeButton: {
+    padding: spacing.xs,
+  },
+  modalList: {
+    paddingBottom: spacing['4xl'],
+  },
   modalItem: { 
-    padding: 16, 
-    backgroundColor: '#FFF', 
+    padding: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    backgroundColor: colors.background, 
     borderBottomWidth: 1, 
-    borderBottomColor: '#E5E5EA' 
+    borderBottomColor: colors.border,
   },
-  modalItemText: { fontSize: 16 }
+  modalItemText: { 
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textPrimary,
+  }
 });

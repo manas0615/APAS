@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenContent } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
-import { StatCard } from '../../components/analytics/StatCard';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography } from '../../theme/tokens';
 import { analyticsService, StudentAnalyticsSummary } from '../../services/analyticsService';
@@ -55,12 +54,14 @@ export const StudentAttendanceAnalyticsScreen = () => {
   const isOverallRisk = (summary?.overall_percentage || 0) < ANALYTICS_CONFIG.LOW_ATTENDANCE_THRESHOLD;
 
   return (
-    <AppScreen scrollable backgroundColor={colors.background} padded>
-      <ScrollView
+    <AppScreen backgroundColor={colors.background} padded>
+      <ScreenContent
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />}
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
-        <Text style={styles.headerTitle}>Academic Performance</Text>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Academic Performance</Text>
+        </View>
         
         {/* Overall Summary Card */}
         <AppCard style={styles.overallCard}>
@@ -74,15 +75,15 @@ export const StudentAttendanceAnalyticsScreen = () => {
           
           <View style={styles.metricsContainer}>
             <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Expected</Text>
+              <Text style={styles.metricLabel}>EXPECTED</Text>
               <Text style={styles.metricValue}>{summary?.overall_expected}</Text>
             </View>
             <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Present</Text>
+              <Text style={styles.metricLabel}>PRESENT</Text>
               <Text style={[styles.metricValue, { color: colors.success }]}>{summary?.overall_present}</Text>
             </View>
             <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Absent</Text>
+              <Text style={styles.metricLabel}>ABSENT</Text>
               <Text style={[styles.metricValue, { color: colors.error }]}>{summary?.overall_absent}</Text>
             </View>
           </View>
@@ -103,15 +104,15 @@ export const StudentAttendanceAnalyticsScreen = () => {
               
               <View style={styles.metricsContainer}>
                 <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Expected</Text>
+                  <Text style={styles.metricLabel}>EXPECTED</Text>
                   <Text style={styles.metricValue}>{sub.expected_sessions}</Text>
                 </View>
                 <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Present</Text>
+                  <Text style={styles.metricLabel}>PRESENT</Text>
                   <Text style={[styles.metricValue, { color: colors.success }]}>{sub.present_sessions}</Text>
                 </View>
                 <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Late</Text>
+                  <Text style={styles.metricLabel}>LATE</Text>
                   <Text style={[styles.metricValue, { color: colors.warning }]}>{sub.late_sessions}</Text>
                 </View>
               </View>
@@ -122,7 +123,7 @@ export const StudentAttendanceAnalyticsScreen = () => {
         {summary?.subjects.length === 0 && (
           <Text style={styles.emptyText}>No subjects data available.</Text>
         )}
-      </ScrollView>
+      </ScreenContent>
     </AppScreen>
   );
 };
@@ -133,17 +134,23 @@ const getStyles = (colors: Colors) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  scrollContent: {
+    paddingBottom: spacing['4xl'],
+  },
+  header: {
+    marginBottom: spacing.xl,
+    marginTop: spacing.md,
+  },
   headerTitle: {
-    fontSize: typography.sizes.display,
+    fontSize: 24,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginTop: spacing.xl,
-    marginBottom: spacing.lg,
   },
   overallCard: {
-    marginBottom: spacing.xl,
-    borderWidth: 2,
-    borderColor: colors.border,
+    marginBottom: spacing.md,
+    backgroundColor: colors.background,
+    padding: spacing.md,
   },
   overallHeader: {
     flexDirection: 'row',
@@ -151,15 +158,17 @@ const getStyles = (colors: Colors) => StyleSheet.create({
     alignItems: 'center',
   },
   overallLabel: {
-    fontSize: typography.sizes.bodyLarge,
-    fontFamily: typography.fontFamily.medium,
+    fontSize: 16,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
     color: colors.textSecondary,
   },
   overallPercentage: {
-    fontSize: 48,
+    fontSize: 36,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.primary,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.md,
   },
   atRiskText: {
     color: colors.error,
@@ -167,52 +176,63 @@ const getStyles = (colors: Colors) => StyleSheet.create({
   metricsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
-    padding: spacing.sm,
-    borderRadius: 8,
-    marginTop: spacing.sm,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    borderRadius: 16,
+    marginTop: spacing.md,
   },
   metric: {
     alignItems: 'center',
   },
   metricLabel: {
-    fontSize: typography.sizes.caption,
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textTertiary,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
+    textTransform: 'uppercase',
   },
   metricValue: {
-    fontSize: typography.sizes.h3,
-    fontFamily: typography.fontFamily.semiBold,
+    fontSize: 20,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
   },
   sectionTitle: {
-    fontSize: typography.sizes.h3,
+    fontSize: 22,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginBottom: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   subjectCard: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
+    backgroundColor: colors.background,
+    padding: spacing.xl,
   },
   subjectHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.md,
   },
   subjectName: {
-    fontSize: typography.sizes.bodyLarge,
-    fontFamily: typography.fontFamily.semiBold,
+    fontSize: 18,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
     flex: 1,
   },
   subjectPercentage: {
-    fontSize: typography.sizes.h3,
+    fontSize: 24,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.success,
   },
   emptyText: {
     textAlign: 'center',
+    fontFamily: typography.fontFamily.medium,
     color: colors.textSecondary,
     marginTop: spacing.lg,
   },

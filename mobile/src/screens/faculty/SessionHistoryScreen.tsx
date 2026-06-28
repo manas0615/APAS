@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { attendanceService, SessionHistoryItem } from '../../services/attendanceService';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenHeader } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
 import { useTheme, useStyles, Colors } from '../../theme';
-import { spacing, typography } from '../../theme/tokens';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 
 export const SessionHistoryScreen = () => {
   const { colors } = useTheme();
@@ -57,14 +58,19 @@ export const SessionHistoryScreen = () => {
     const dateStr = new Date(item.start_time).toLocaleDateString();
     
     return (
-      <TouchableOpacity onPress={() => navigation.navigate('HistoricalSessionDetails', { sessionId: item.id })}>
+      <TouchableOpacity onPress={() => navigation.navigate('HistoricalSessionDetails', { sessionId: item.id })} activeOpacity={0.8}>
         <AppCard style={styles.card}>
           <View style={styles.cardHeader}>
-            <View>
-              <Text style={styles.subjectName}>{item.subject_name}</Text>
-              <Text style={styles.details}>{item.department_name || 'Not Assigned'} • {item.academic_year || 'Not Assigned'}</Text>
+            <View style={styles.cardHeaderLeft}>
+              <Text style={styles.subjectName} numberOfLines={1} adjustsFontSizeToFit>{item.subject_name}</Text>
+              <Text style={styles.details} numberOfLines={1}>{item.department_name || 'Not Assigned'} • {item.academic_year || 'Not Assigned'}</Text>
               <Text style={styles.details}>Semester {item.semester || 'N/A'} • Division {item.division || 'None'}</Text>
-              <Text style={styles.details}>{item.lecture_type} • {item.classroom}</Text>
+              <View style={styles.locationContainer}>
+                <View style={styles.locationIcon}>
+                  <Ionicons name="location-outline" size={12} color={colors.primary} />
+                </View>
+                <Text style={styles.locationText}>{item.lecture_type} • {item.classroom}</Text>
+              </View>
             </View>
             <AppBadge 
               label={item.status} 
@@ -76,9 +82,18 @@ export const SessionHistoryScreen = () => {
             <Text style={styles.dateText}>{dateStr}</Text>
             {item.stats && (
               <View style={styles.statsContainer}>
-                <Text style={styles.statText}>P: {item.stats.total_present}</Text>
-                <Text style={styles.statText}>A: {item.stats.total_absent}</Text>
-                <Text style={[styles.statText, { color: colors.error }]}>F: {item.stats.total_fraud}</Text>
+                <View style={styles.statPill}>
+                  <Text style={styles.statLabel}>P:</Text>
+                  <Text style={[styles.statValue, { color: colors.success }]}>{item.stats.total_present}</Text>
+                </View>
+                <View style={styles.statPill}>
+                  <Text style={styles.statLabel}>A:</Text>
+                  <Text style={[styles.statValue, { color: colors.warning }]}>{item.stats.total_absent}</Text>
+                </View>
+                <View style={styles.statPill}>
+                  <Text style={styles.statLabel}>F:</Text>
+                  <Text style={[styles.statValue, { color: colors.error }]}>{item.stats.total_fraud}</Text>
+                </View>
               </View>
             )}
           </View>
@@ -89,6 +104,7 @@ export const SessionHistoryScreen = () => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
+      <ScreenHeader title="History" subtitle="Past session records" />
       <FlatList
         data={sessions}
         keyExtractor={item => item.id}
@@ -98,14 +114,17 @@ export const SessionHistoryScreen = () => {
         onRefresh={handleRefresh}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}
+
         ListEmptyComponent={
           !loading ? (
-            <Text style={styles.emptyText}>No session history found.</Text>
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No session history found.</Text>
+            </View>
           ) : null
         }
         ListFooterComponent={
           loading && !refreshing ? (
-            <ActivityIndicator style={{ margin: spacing.md }} color={colors.primary} />
+            <ActivityIndicator style={{ margin: spacing.xl }} color={colors.primary} />
           ) : null
         }
       />
@@ -115,52 +134,126 @@ export const SessionHistoryScreen = () => {
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   listContainer: {
-    padding: spacing.md,
+    padding: spacing.xl,
+    paddingBottom: spacing['4xl'],
+  },
+  header: {
+    marginBottom: spacing['2xl'],
+  },
+  title: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+    letterSpacing: 1,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textTertiary,
+    textTransform: 'uppercase',
+    letterSpacing: 2,
   },
   card: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.xl,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  cardHeaderLeft: {
+    flex: 1,
+    paddingRight: spacing.sm,
   },
   subjectName: {
-    fontSize: typography.sizes.bodyLarge,
+    fontSize: 20,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
   details: {
-    fontSize: typography.sizes.caption,
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
     color: colors.textSecondary,
-    marginTop: 2,
+    marginBottom: 4,
+  },
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.sm,
+  },
+  locationIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.xs,
+  },
+  locationText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.primary,
   },
   cardBody: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.background,
-    padding: spacing.sm,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    padding: spacing.lg,
+    borderRadius: 16,
   },
   dateText: {
-    fontSize: typography.sizes.caption,
-    fontFamily: typography.fontFamily.medium,
-    color: colors.textTertiary,
+    fontSize: 14,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textSecondary,
   },
   statsContainer: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  statText: {
-    fontSize: typography.sizes.caption,
+  statPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statLabel: {
+    fontSize: 12,
     fontFamily: typography.fontFamily.bold,
-    color: colors.textSecondary,
+    fontWeight: typography.weights.bold,
+    color: colors.textTertiary,
+    marginRight: 4,
+  },
+  statValue: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+  },
+  emptyContainer: {
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing['3xl'],
   },
   emptyText: {
-    textAlign: 'center',
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
     color: colors.textSecondary,
-    marginTop: spacing['3xl'],
+    textAlign: 'center',
   },
 });

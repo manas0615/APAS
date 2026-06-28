@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TextInput, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenHeader, ScreenSection, ResponsiveRow } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
 import { useTheme, useStyles, Colors } from '../../theme';
@@ -117,7 +117,7 @@ export const FacultyAnalyticsScreen = ({ navigation }: any) => {
             </View>
           </View>
           
-          <View style={styles.cardMetrics}>
+          <ResponsiveRow style={styles.cardMetrics}>
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Present</Text>
               <Text style={[styles.metricValue, { color: colors.success }]}>{item.present_sessions}</Text>
@@ -130,7 +130,7 @@ export const FacultyAnalyticsScreen = ({ navigation }: any) => {
               <Text style={styles.metricLabel}>Expected</Text>
               <Text style={styles.metricValue}>{item.expected_sessions}</Text>
             </View>
-          </View>
+          </ResponsiveRow>
         </AppCard>
       </TouchableOpacity>
     );
@@ -224,6 +224,12 @@ export const FacultyAnalyticsScreen = ({ navigation }: any) => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
+      <ScreenHeader 
+        title="Analytics" 
+        subtitle="Student attendance insights"
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+      />
       <FlatList
         data={filteredAndSorted}
         keyExtractor={(item) => item.student_id}
@@ -247,33 +253,70 @@ export const FacultyAnalyticsScreen = ({ navigation }: any) => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  listContainer: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  sectionTitle: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md, marginTop: spacing.md },
-  atRiskContainer: { backgroundColor: colors.surfaceDark, padding: spacing.md, borderRadius: borderRadius.lg, marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.error },
+  listContainer: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
+  sectionTitle: { fontSize: 28, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.xl, marginTop: spacing.xl },
+  atRiskContainer: { 
+    backgroundColor: colors.background, 
+    padding: spacing.xl, 
+    borderRadius: 24, 
+    marginBottom: spacing.xl, 
+    shadowColor: colors.error,
+    shadowOpacity: 0.1,
+  },
   atRiskList: { gap: spacing.sm },
-  atRiskRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, padding: spacing.sm, borderRadius: borderRadius.md },
-  atRiskName: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  atRiskPerc: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.bold, color: colors.error },
-  viewAllAtRisk: { fontSize: typography.sizes.caption, color: colors.primary, textAlign: 'center', marginTop: spacing.xs, fontFamily: typography.fontFamily.medium },
-  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, height: 48, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border },
+  atRiskRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface, padding: spacing.md, borderRadius: 12 },
+  atRiskName: { fontSize: 16, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
+  atRiskPerc: { fontSize: 16, fontFamily: typography.fontFamily.bold, color: colors.error },
+  viewAllAtRisk: { fontSize: 14, color: colors.primary, textAlign: 'center', marginTop: spacing.md, fontFamily: typography.fontFamily.bold },
+  searchContainer: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: colors.surface, 
+    borderRadius: 30, 
+    paddingHorizontal: spacing.lg, 
+    height: 56, 
+    marginBottom: spacing.xl,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 4
+  },
   searchIcon: { marginRight: spacing.sm },
-  searchInput: { flex: 1, color: colors.textPrimary, fontSize: typography.sizes.body },
-  chipsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: borderRadius.full, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  chipText: { fontSize: typography.sizes.caption, color: colors.textSecondary, fontFamily: typography.fontFamily.medium },
-  sortContainer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.lg, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  sortLabel: { fontSize: typography.sizes.caption, color: colors.textTertiary },
-  sortBtn: {},
-  sortBtnText: { fontSize: typography.sizes.caption, color: colors.textSecondary, fontFamily: typography.fontFamily.medium },
-  studentCard: { marginBottom: spacing.md },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.sm },
-  studentName: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  studentPrn: { fontSize: typography.sizes.caption, color: colors.textSecondary, marginTop: 2 },
-  percentageText: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.success },
+  searchInput: { flex: 1, color: colors.textPrimary, fontSize: 16, fontFamily: typography.fontFamily.medium },
+  chipsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl },
+  chip: { 
+    paddingHorizontal: spacing.lg, 
+    paddingVertical: spacing.sm, 
+    borderRadius: 30, 
+    backgroundColor: colors.surface,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2 
+  },
+  chipText: { fontSize: 14, color: colors.textSecondary, fontFamily: typography.fontFamily.semiBold },
+  sortContainer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.xl, paddingBottom: spacing.md },
+  sortLabel: { fontSize: 14, color: colors.textTertiary, fontFamily: typography.fontFamily.medium },
+  sortBtn: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  sortBtnText: { fontSize: 14, color: colors.textSecondary, fontFamily: typography.fontFamily.semiBold },
+  studentCard: { 
+    marginBottom: spacing.xl,
+    padding: spacing.xl, 
+    borderRadius: 24, 
+    backgroundColor: colors.background, 
+    shadowColor: colors.textPrimary, 
+    shadowOffset: { width: 0, height: 8 }, 
+    shadowOpacity: 0.08, 
+    shadowRadius: 24,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.lg },
+  studentName: { fontSize: 20, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.xs },
+  studentPrn: { fontSize: 14, fontFamily: typography.fontFamily.medium, color: colors.textSecondary, marginTop: 4 },
+  percentageText: { fontSize: 24, fontFamily: typography.fontFamily.bold, color: colors.success },
   atRiskText: { color: colors.error },
-  cardMetrics: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.background, padding: spacing.sm, borderRadius: 8 },
+  cardMetrics: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surface, padding: spacing.lg, borderRadius: 16, marginTop: spacing.md },
   metric: { alignItems: 'center' },
-  metricLabel: { fontSize: typography.sizes.caption, color: colors.textTertiary, marginBottom: 2 },
-  metricValue: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl },
+  metricLabel: { fontSize: 12, fontFamily: typography.fontFamily.semiBold, color: colors.textTertiary, marginBottom: 4, textTransform: 'uppercase' },
+  metricValue: { fontSize: 18, fontFamily: typography.fontFamily.bold, color: colors.textPrimary },
+  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl, fontSize: 16, fontFamily: typography.fontFamily.medium },
 });

@@ -146,16 +146,19 @@ const getStyles = (colors: Colors) => StyleSheet.create({
   },
   // Sizes
   smContainer: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
+    minHeight: 40,
   },
   mdContainer: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    minHeight: 48,
   },
   lgContainer: {
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing['2xl'],
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    minHeight: 56,
   },
   smText: {
     fontSize: typography.sizes.bodySmall,

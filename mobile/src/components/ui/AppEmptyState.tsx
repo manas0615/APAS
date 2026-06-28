@@ -12,6 +12,8 @@ interface AppEmptyStateProps extends ViewProps {
   onAction?: () => void;
 }
 
+import { Ionicons } from '@expo/vector-icons';
+
 export const AppEmptyState: React.FC<AppEmptyStateProps> = ({
   title,
   description,
@@ -26,7 +28,9 @@ export const AppEmptyState: React.FC<AppEmptyStateProps> = ({
 
   return (
     <View style={[styles.container, style]} {...rest}>
-      {icon && <View style={styles.iconContainer}>{icon}</View>}
+      <View style={styles.iconContainer}>
+        {icon ? icon : <Ionicons name="folder-open-outline" size={64} color={colors.border} />}
+      </View>
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.description}>{description}</Text>}
       {actionTitle && onAction && (

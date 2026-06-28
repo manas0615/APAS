@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Dimensions, Aler
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useAuthStore } from '../../store/authStore';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenHeader, ScreenContent, BottomActionArea, ResponsiveGrid } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppButton } from '../../components/ui/AppButton';
 import { useTheme, useStyles, Colors } from '../../theme';
@@ -130,18 +130,17 @@ export const ReportPreviewScreen = ({ route, navigation }: any) => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>Report Preview</Text>
-        <Text style={styles.subtitle}>{reportType.toUpperCase()} {startDate ? `(${startDate} - ${endDate})` : ''} {subjectName ? `- ${subjectName}` : ''}</Text>
-
-        <View style={styles.actionRow}>
-          <AppButton title="Export PDF" onPress={handleDownloadPdf} style={{ flex: 1, marginRight: spacing.sm }} variant="primary" />
-          <AppButton title="Export CSV" onPress={handleDownloadCsv} style={{ flex: 1, marginLeft: spacing.sm }} variant="outline" />
-        </View>
+      <ScreenHeader 
+        title="Report Preview" 
+        subtitle={`${reportType.toUpperCase()} ${startDate ? `(${startDate} - ${endDate})` : ''} ${subjectName ? `- ${subjectName}` : ''}`} 
+        showBackButton 
+        onBackPress={() => navigation.goBack()} 
+      />
+      <ScreenContent>
 
         <AppCard style={styles.card}>
           <Text style={styles.cardTitle}>Summary</Text>
-          <View style={styles.grid}>
+          <ResponsiveGrid columns={3}>
             <View style={styles.gridItem}>
               <Text style={styles.gridLabel}>Total Sessions</Text>
               <Text style={styles.gridValue}>{data.summary.total_sessions}</Text>
@@ -154,7 +153,7 @@ export const ReportPreviewScreen = ({ route, navigation }: any) => {
               <Text style={styles.gridLabel}>Attendance %</Text>
               <Text style={[styles.gridValue, { color: colors.primary }]}>{data.summary.attendance_percentage}%</Text>
             </View>
-          </View>
+          </ResponsiveGrid>
         </AppCard>
 
         <AppCard style={styles.card}>
@@ -195,25 +194,35 @@ export const ReportPreviewScreen = ({ route, navigation }: any) => {
             {facData.top_performers.length > 5 && <Text style={styles.rowText}>...and {facData.top_performers.length - 5} more. Export PDF to see all.</Text>}
           </AppCard>
         )}
-
-      </ScrollView>
+      </ScreenContent>
+      <BottomActionArea>
+        <View style={styles.actionRow}>
+          <AppButton title="Export PDF" size="lg" onPress={handleDownloadPdf} style={styles.exportBtn} variant="primary" />
+          <AppButton title="Export CSV" size="lg" onPress={handleDownloadCsv} style={styles.exportBtn} variant="outline" />
+        </View>
+      </BottomActionArea>
     </AppScreen>
   );
 };
-
 const getStyles = (colors: Colors) => StyleSheet.create({
-  container: { padding: spacing.md, paddingBottom: spacing['4xl'] },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: typography.sizes.h2, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.xs },
-  subtitle: { fontSize: typography.sizes.body, color: colors.textSecondary, marginBottom: spacing.lg, textTransform: 'capitalize' },
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.lg },
-  card: { marginBottom: spacing.lg, padding: spacing.md },
-  cardTitle: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary, marginBottom: spacing.md },
-  grid: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-  gridItem: { width: '30%', marginBottom: spacing.sm },
-  gridLabel: { fontSize: typography.sizes.caption, color: colors.textSecondary, marginBottom: 2 },
-  gridValue: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.textPrimary },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowText: { fontSize: typography.sizes.body, color: colors.textPrimary },
-  rowSubtext: { fontSize: typography.sizes.body, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary }
+  actionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  exportBtn: { flex: 1, borderRadius: 30 },
+  card: { 
+    marginBottom: spacing.xl, 
+    padding: spacing.xl, 
+    borderRadius: 24, 
+    backgroundColor: colors.background, 
+    shadowColor: colors.textPrimary, 
+    shadowOffset: { width: 0, height: 8 }, 
+    shadowOpacity: 0.08, 
+    shadowRadius: 24,
+  },
+  cardTitle: { fontSize: 20, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.lg },
+  gridItem: { marginBottom: spacing.md, flex: 1 },
+  gridLabel: { fontSize: 12, fontFamily: typography.fontFamily.semiBold, color: colors.textSecondary, marginBottom: 4, textTransform: 'uppercase' },
+  gridValue: { fontSize: 24, fontFamily: typography.fontFamily.bold, color: colors.textPrimary },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.md, borderBottomWidth: 0 },
+  rowText: { fontSize: 16, fontFamily: typography.fontFamily.medium, color: colors.textPrimary },
+  rowSubtext: { fontSize: 16, fontFamily: typography.fontFamily.bold, color: colors.textPrimary }
 });

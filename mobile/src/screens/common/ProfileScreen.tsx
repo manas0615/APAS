@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { authService } from '../../services/authService';
 import { useAuthStore } from '../../store/authStore';
-import { useTheme, typography } from '../../theme';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
+import { Ionicons } from '@expo/vector-icons';
+import { AppScreen, ScreenContent, ScreenSection } from '../../components/layout';
+import { AppButton } from '../../components/ui/AppButton';
+import { AppInput } from '../../components/ui/AppInput';
+import { AppCard } from '../../components/ui/AppCard';
 
 export const ProfileScreen = ({ navigation }: any) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+
   const logout = useAuthStore((state) => state.logout);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -50,199 +56,270 @@ export const ProfileScreen = ({ navigation }: any) => {
       {
         text: 'Logout',
         style: 'destructive',
-        onPress: () => {
-          logout();
-        },
+        onPress: () => logout(),
       },
     ]);
   };
 
   if (loading) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.textSecondary }}>Loading profile...</Text>
-      </View>
+      <AppScreen backgroundColor={colors.background}>
+        <View style={styles.center}>
+          <Text style={{ color: colors.textSecondary, fontFamily: typography.fontFamily.medium }}>Loading profile...</Text>
+        </View>
+      </AppScreen>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.header}>
-            <MaterialCommunityIcons name="account-circle" size={64} color={colors.primary} />
-            <Text style={[styles.name, { color: colors.textPrimary }]}>{profile?.full_name}</Text>
-            <Text style={[styles.role, { color: colors.textSecondary }]}>{profile?.role}</Text>
-            <Text style={[styles.identifier, { color: colors.textSecondary }]}>{profile?.identifier}</Text>
-          </View>
+    <AppScreen backgroundColor={colors.background} padded>
+      <View style={styles.container}>
+        <View style={styles.content}>
+          <ScreenContent>
+            <View style={styles.header}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarInitials}>
+                  {profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'U'}
+                </Text>
+              </View>
+              <Text style={styles.name}>{profile?.full_name}</Text>
+              <View style={styles.badgeContainer}>
+                <Text style={styles.role}>{profile?.role}</Text>
+              </View>
+              <Text style={styles.identifier}>{profile?.identifier}</Text>
+            </View>
 
-          <View style={styles.detailsContainer}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Contact Information</Text>
-            {isEditing ? (
-              <>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Email</Text>
-                <TextInput
-                  style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Phone Number</Text>
-                <TextInput
-                  style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                />
-                <TouchableOpacity style={[styles.button, { backgroundColor: colors.primary }]} onPress={handleSave}>
-                  <Text style={styles.buttonText}>Save Changes</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.button, { backgroundColor: 'transparent', borderColor: colors.border, borderWidth: 1 }]} onPress={() => setIsEditing(false)}>
-                  <Text style={[styles.buttonText, { color: colors.textPrimary }]}>Cancel</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <>
-                <View style={styles.detailRow}>
-                  <MaterialCommunityIcons name="email" size={20} color={colors.textSecondary} />
-                  <Text style={[styles.detailText, { color: colors.textPrimary }]}>{profile?.email || 'Not set'}</Text>
+            <ScreenSection title="CONTACT INFORMATION">
+              <AppCard style={styles.card}>
+              {isEditing ? (
+                <View style={styles.editForm}>
+                  <AppInput
+                    label="EMAIL ADDRESS"
+                    value={email}
+                    onChangeText={setEmail}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                  />
+                  <AppInput
+                    label="PHONE NUMBER"
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="phone-pad"
+                  />
+                  <AppButton 
+                    title="Save Changes" 
+                    variant="primary" 
+                    size="lg"
+                    onPress={handleSave} 
+                    style={styles.pillButton}
+                  />
+                  <AppButton 
+                    title="Cancel" 
+                    variant="outline" 
+                    size="lg"
+                    onPress={() => setIsEditing(false)} 
+                    style={[styles.pillButton, { marginTop: spacing.sm }]}
+                  />
                 </View>
-                <View style={styles.detailRow}>
-                  <MaterialCommunityIcons name="phone" size={20} color={colors.textSecondary} />
-                  <Text style={[styles.detailText, { color: colors.textPrimary }]}>{profile?.phone_number || 'Not set'}</Text>
+              ) : (
+                <>
+                  <View style={styles.detailRow}>
+                    <View style={styles.detailIconContainer}>
+                      <Ionicons name="mail" size={20} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.detailLabel}>Email Address</Text>
+                      <Text style={styles.detailText} numberOfLines={1} adjustsFontSizeToFit>{profile?.email || 'Not set'}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <View style={styles.detailIconContainer}>
+                      <Ionicons name="call" size={20} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.detailLabel}>Phone Number</Text>
+                      <Text style={styles.detailText} numberOfLines={1} adjustsFontSizeToFit>{profile?.phone_number || 'Not set'}</Text>
+                    </View>
+                  </View>
+                  <AppButton 
+                    title="Edit Profile" 
+                    variant="outline"
+                    size="lg"
+                    leftIcon={<Ionicons name="pencil" size={20} color={colors.primary} />}
+                    onPress={() => setIsEditing(true)} 
+                    style={styles.pillButton}
+                  />
+                </>
+              )}
+              </AppCard>
+            </ScreenSection>
+
+            <View style={styles.actionsContainer}>
+              <TouchableOpacity 
+                style={styles.menuItem} 
+                onPress={() => navigation.navigate('ChangePassword')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.menuItemLeft}>
+                  <View style={[styles.menuIconContainer, { backgroundColor: colors.surface }]}>
+                    <Ionicons name="lock-closed" size={20} color={colors.primary} />
+                  </View>
+                  <Text style={styles.menuText}>Change Password</Text>
                 </View>
-                <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.surface }]} onPress={() => setIsEditing(true)}>
-                  <MaterialCommunityIcons name="pencil" size={20} color={colors.primary} />
-                  <Text style={[styles.actionText, { color: colors.primary }]}>Edit Profile</Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
 
-        <View style={styles.actionsContainer}>
-          <TouchableOpacity 
-            style={[styles.menuItem, { backgroundColor: colors.surface, borderColor: colors.border }]} 
-            onPress={() => navigation.navigate('ChangePassword')}
-          >
-            <MaterialCommunityIcons name="lock-reset" size={24} color={colors.textPrimary} />
-            <Text style={[styles.menuText, { color: colors.textPrimary }]}>Change Password</Text>
-            <MaterialCommunityIcons name="chevron-right" size={24} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={[styles.menuItem, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 16 }]} 
-            onPress={handleLogout}
-          >
-            <MaterialCommunityIcons name="logout" size={24} color={colors.error} />
-            <Text style={[styles.menuText, { color: colors.error }]}>Logout</Text>
-          </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.menuItem, { marginTop: spacing.lg }]} 
+                onPress={handleLogout}
+                activeOpacity={0.8}
+              >
+                <View style={styles.menuItemLeft}>
+                  <View style={[styles.menuIconContainer, { backgroundColor: colors.error + '20' }]}>
+                    <Ionicons name="log-out" size={20} color={colors.error} />
+                  </View>
+                  <Text style={[styles.menuText, { color: colors.error }]}>Sign Out</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.error} />
+              </TouchableOpacity>
+            </View>
+          </ScreenContent>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: Colors) => StyleSheet.create({
   container: { flex: 1 },
+  content: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  scroll: { padding: 16 },
-  card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 20,
-    marginBottom: 24,
-  },
   header: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: spacing['2xl'],
+    marginTop: spacing.xl,
+  },
+  avatarCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+  },
+  avatarInitials: {
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    fontSize: 32,
+    color: colors.background,
   },
   name: {
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     fontSize: 24,
-    marginTop: 12,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  badgeContainer: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.xs,
   },
   role: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 16,
-    textTransform: 'capitalize',
-    marginTop: 4,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    fontSize: 12,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   identifier: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: 14,
-    marginTop: 2,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    fontSize: typography.sizes.body,
+    color: colors.textTertiary,
   },
-  detailsContainer: {
-    marginTop: 8,
+  card: {
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    backgroundColor: colors.background,
   },
   sectionTitle: {
-    fontFamily: typography.fontFamily.semibold,
-    fontSize: 18,
-    marginBottom: 16,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    fontSize: 12,
+    color: colors.textTertiary,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    marginBottom: spacing.md,
+  },
+  editForm: {
+    marginTop: spacing.xs,
+    gap: spacing.sm,
+  },
+  pillButton: {
+    marginTop: spacing.xl,
+    borderRadius: 30,
   },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
-  detailText: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 16,
-    marginLeft: 12,
-  },
-  label: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 14,
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    fontFamily: typography.fontFamily.medium,
-    fontSize: 16,
-    marginBottom: 8,
-  },
-  button: {
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontFamily: typography.fontFamily.semibold,
-    fontSize: 16,
-  },
-  actionButton: {
-    flexDirection: 'row',
+  detailIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 12,
-    marginTop: 12,
+    marginRight: spacing.md,
   },
-  actionText: {
-    fontFamily: typography.fontFamily.semibold,
+  detailLabel: {
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    fontSize: 12,
+    color: colors.textTertiary,
+    marginBottom: 2,
+  },
+  detailText: {
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
     fontSize: 16,
-    marginLeft: 8,
+    color: colors.textPrimary,
   },
   actionsContainer: {
-    marginTop: 8,
+    marginBottom: spacing.xl,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
+    justifyContent: 'space-between',
+    backgroundColor: colors.background,
+    padding: spacing.md,
+  },
+  menuItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  menuIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuText: {
-    flex: 1,
-    fontFamily: typography.fontFamily.medium,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     fontSize: 16,
-    marginLeft: 12,
+    color: colors.textPrimary,
+    marginLeft: spacing.md,
   },
 });

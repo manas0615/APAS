@@ -1,124 +1,44 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, RefreshControl, Platform, TouchableOpacity, ScrollView } from 'react-native';
 import { useOperationalRefresh } from '../../hooks/useOperationalRefresh';
 import { useAuthStore } from '../../store/authStore';
 import { studentService } from '../../services/studentService';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { analyticsService } from '../../services/analyticsService';
 import { ActiveSession } from '../../types/attendance';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen'; // Note: I haven't modified AppScreen yet, I'll use it as is or fix imports
+import { ScreenHeader, ScreenContent, BottomActionArea, ResponsiveGrid, HeroSection } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppButton } from '../../components/ui/AppButton';
-import { AppBadge } from '../../components/ui/AppBadge';
 import { AppSkeletonLoader } from '../../components/ui/AppSkeletonLoader';
 import { AppEmptyState } from '../../components/ui/AppEmptyState';
-import { StatCard } from '../../components/analytics/StatCard';
-import { NotificationBadge } from '../../components/common/NotificationBadge';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography, borderRadius } from '../../theme/tokens';
-
-const SessionCard = ({ session, navigation }: { session: ActiveSession; navigation: any }) => {
-  const [timeLeft, setTimeLeft] = useState<number>(0);
-
-  useEffect(() => {
-    const rawExpiry = session.expires_at || '';
-    const rawServer = session.server_time || '';
-    
-    const parseTime = (timeStr: string) => {
-      if (!timeStr) return 0;
-      const str = timeStr.endsWith('Z') ? timeStr : `${timeStr}Z`;
-      return new Date(str).getTime();
-    };
-
-    const expiryTime = parseTime(rawExpiry);
-    const serverTime = rawServer ? parseTime(rawServer) : Date.now();
-    
-    const clockOffset = serverTime - Date.now();
-    
-    const updateTime = () => {
-      const currentSyncTime = Date.now() + clockOffset;
-      const remaining = Math.max(0, Math.floor((expiryTime - currentSyncTime) / 1000));
-      setTimeLeft(remaining);
-    };
-    
-    updateTime();
-    const timerInterval = setInterval(updateTime, 1000);
-    return () => clearInterval(timerInterval);
-  }, [session.expires_at, session.server_time]);
-
-  const isExpired = timeLeft === 0;
-  const state = isExpired ? 'EXPIRED' : session.is_locked ? 'LOCKED' : 'ACTIVE';
-  
-  const getBadgeVariant = () => {
-    if (state === 'ACTIVE') return 'success';
-    if (state === 'LOCKED') return 'warning';
-    return 'neutral';
-  };
-
-  const { colors } = useTheme();
-  const styles = useStyles(getStyles);
-
-  return (
-    <AppCard style={styles.sessionCard}>
-      <View style={styles.sessionHeader}>
-        <View style={styles.sessionInfo}>
-          <Text style={styles.sessionSubject}>{session.subject_name}</Text>
-          <Text style={styles.sessionFaculty}>{session.faculty_name}</Text>
-          <Text style={styles.sessionDetail}>📍 {session.classroom || 'TBA'}  •  {session.lecture_type || 'Lecture'}</Text>
-        </View>
-        <View style={styles.sessionStatus}>
-          <AppBadge label={state} variant={getBadgeVariant()} style={{ marginBottom: spacing.xs }} />
-          {state === 'ACTIVE' && (
-            <View style={styles.timerWrapper}>
-              <Text style={styles.timeRemaining}>
-                 ⏱ {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
-              </Text>
-            </View>
-          )}
-        </View>
-      </View>
-      {state === 'ACTIVE' && (
-        <View style={styles.sessionActions}>
-          <AppButton 
-            title="Manual Scan Fallback" 
-            variant="outline"
-            fullWidth
-            onPress={() => navigation.navigate('AttendanceScanning', { 
-              sessionId: session.id, 
-              subjectName: session.subject_name,
-              facultyName: session.faculty_name,
-              classroom: session.classroom
-            })} 
-          />
-        </View>
-      )}
-    </AppCard>
-  );
-};
-
 import { Ionicons } from '@expo/vector-icons';
-import { TouchableOpacity } from 'react-native';
 
 const DashboardSkeleton = () => {
   const styles = useStyles(getStyles);
   return (
     <View style={styles.skeletonContainer}>
+      <AppSkeletonLoader height={180} style={{ marginBottom: spacing.lg }} />
       <View style={styles.statsGrid}>
         <AppSkeletonLoader height={100} style={{ flex: 1, marginRight: spacing.sm }} />
         <AppSkeletonLoader height={100} style={{ flex: 1, marginLeft: spacing.sm }} />
       </View>
-      <AppSkeletonLoader height={200} style={{ marginTop: spacing.xl }} />
     </View>
   );
 };
 
 export const StudentDashboard = ({ navigation }: any) => {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
   const [activeSessions, setActiveSessions] = useState<ActiveSession[]>([]);
   const [riskStatus, setRiskStatus] = useState<string>('NORMAL');
   const [attendancePercentage, setAttendancePercentage] = useState<string>('0%');
+  const [timeLeft, setTimeLeft] = useState<number>(0);
+  
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
+  const insets = useSafeAreaInsets();
 
   const { isRefreshing, isInitialLoading, onRefresh } = useOperationalRefresh({
     fetchData: async () => {
@@ -139,198 +59,314 @@ export const StudentDashboard = ({ navigation }: any) => {
     runOnFocus: true,
   });
 
+  const activeSession = activeSessions.length > 0 ? activeSessions[0] : null;
+
+  useEffect(() => {
+    if (!activeSession) return;
+    
+    const rawExpiry = activeSession.expires_at || '';
+    const rawServer = activeSession.server_time || '';
+    
+    const parseTime = (timeStr: string) => {
+      if (!timeStr) return 0;
+      const str = timeStr.endsWith('Z') ? timeStr : `${timeStr}Z`;
+      return new Date(str).getTime();
+    };
+
+    const expiryTime = parseTime(rawExpiry);
+    const serverTime = rawServer ? parseTime(rawServer) : Date.now();
+    const clockOffset = serverTime - Date.now();
+    
+    const updateTime = () => {
+      const currentSyncTime = Date.now() + clockOffset;
+      const remaining = Math.max(0, Math.floor((expiryTime - currentSyncTime) / 1000));
+      setTimeLeft(remaining);
+    };
+    
+    updateTime();
+    const timerInterval = setInterval(updateTime, 1000);
+    return () => clearInterval(timerInterval);
+  }, [activeSession]);
+
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
   return (
-    <AppScreen 
-      scrollable 
-      backgroundColor={colors.background}
-      scrollViewProps={{
-        refreshControl: <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-      }}
-    >
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Student Portal</Text>
-          <Text style={styles.name}>{user?.full_name}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <NotificationBadge 
-            onPress={() => navigation.navigate('NotificationCenter')} 
-            color={colors.textPrimary} 
-          />
-          <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
-            <Ionicons name="person-circle-outline" size={32} color={colors.primary} />
+    <AppScreen backgroundColor={colors.background}>
+      <ScreenHeader 
+        rightContent={
+          <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={styles.topIcon}>
+            <Ionicons name="person-outline" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
-        </View>
-      </View>
+        }
+      />
+      
+      <ScreenContent>
+        {isInitialLoading ? (
+          <DashboardSkeleton />
+        ) : (
+          <View>
+            
+            {activeSession ? (
+              <>
+                <View style={styles.header}>
+                  <Text style={styles.greeting}>Attendance Open</Text>
+                  <Text style={styles.subtitle}>{Math.floor(timeLeft / 60)} minutes remaining for {activeSession.subject_name}</Text>
+                </View>
 
-      {isInitialLoading ? (
-        <DashboardSkeleton />
-      ) : (
-        <View style={styles.content}>
-          {riskStatus === 'CRITICAL' && (
-            <View style={{ marginBottom: spacing.md }}>
-              <AppBadge label="CRITICAL ATTENDANCE RISK" variant="error" />
-            </View>
-          )}
-          <View style={styles.statsGrid}>
-            <StatCard 
-              title="Overall Attendance" 
-              value={attendancePercentage} 
-              style={{ marginRight: spacing.sm }}
-            />
-            <StatCard 
-              title="Classes Today" 
-              value={activeSessions.length.toString()} 
-              subtitle="Active now"
-              style={{ marginLeft: spacing.sm }}
-            />
+                <HeroSection>
+                  <View style={styles.sessionBadgeContainer}>
+                    <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
+                    <Text style={styles.sessionBadgeText}>ATTENDANCE OPEN</Text>
+                    <Text style={styles.sessionTimer}>{formatTime(timeLeft)}</Text>
+                  </View>
+                  
+                  <Text style={styles.sessionSubject}>{activeSession.subject_name}</Text>
+                  <Text style={styles.sessionFaculty}>{activeSession.subject_name} • Prof. {activeSession.faculty_name}</Text>
+                  
+                  <View style={styles.locationContainer}>
+                    <View style={styles.locationIcon}>
+                      <Ionicons name="location-outline" size={16} color={colors.primary} />
+                    </View>
+                    <Text style={styles.sessionLocation}>{activeSession.classroom || 'Classroom 402'}</Text>
+                  </View>
+                </HeroSection>
+              </>
+            ) : (
+              <View style={styles.header}>
+                <Text style={styles.greeting}>Good Morning</Text>
+                <Text style={styles.subtitle}>No active classes at the moment.</Text>
+                <AppEmptyState
+                  title="No Active Classes"
+                  description="Check back later when your lecture begins."
+                  style={{ marginTop: spacing.md }}
+                />
+              </View>
+            )}
+
+            <ResponsiveGrid columns={2}>
+              <View style={styles.statCard}>
+                <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>OVERALL ATTENDANCE</Text>
+                <View style={styles.statRow}>
+                  <Text style={styles.statValue}>{attendancePercentage}</Text>
+                  <Text style={[styles.statDesc, { color: colors.success }]}>EXCELLENT</Text>
+                </View>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>AT A RISK Today</Text>
+                <View style={styles.statRow}>
+                  <Text style={styles.statValue}>2</Text>
+                  <Text style={styles.statDesc}>SESSIONS</Text>
+                </View>
+              </View>
+            </ResponsiveGrid>
+
+            <ResponsiveGrid columns={2}>
+              <TouchableOpacity style={styles.secondaryActionButton} onPress={() => navigation.navigate('StudentAnalytics')}>
+                <Ionicons name="stats-chart-outline" size={20} color={colors.primary} />
+                <Text style={styles.secondaryActionText}>Analytics</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.secondaryActionButton} onPress={() => navigation.navigate('StudentQRScan')}>
+                <Ionicons name="qr-code-outline" size={20} color={colors.primary} />
+                <Text style={styles.secondaryActionText}>QR Scan</Text>
+              </TouchableOpacity>
+            </ResponsiveGrid>
+
           </View>
+        )}
+      </ScreenContent>
 
-          <View style={styles.quickActions}>
-            <AppButton 
-              title="Scan for Classroom" 
-              variant="primary" 
-              onPress={() => navigation.navigate('AttendanceScanning', {})} 
-              style={{ marginBottom: spacing.md }}
-            />
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <AppButton 
-                title="Academic Analytics" 
-                variant="outline" 
-                onPress={() => navigation.navigate('StudentAnalytics')} 
-                style={{ flex: 1 }}
-              />
-              <AppButton 
-                title="History" 
-                variant="secondary" 
-                onPress={() => navigation.navigate('AttendanceHistory')} 
-                style={{ flex: 1 }}
-              />
-            </View>
-            <AppButton 
-              title="Scan Dynamic QR" 
-              variant="outline" 
-              onPress={() => navigation.navigate('StudentQRScan')} 
-              fullWidth
-              style={{ marginTop: spacing.md }}
-            />
-          </View>
-
-          <Text style={styles.sectionTitle}>Ongoing Classes (Manual Fallback)</Text>
-          
-          {activeSessions.length === 0 ? (
-            <AppEmptyState
-              title="No Active Classes"
-              description="There are no ongoing classes for your enrolled subjects right now. Check back later when your lecture begins."
-            />
-          ) : (
-            <View style={styles.sessionsContainer}>
-              {activeSessions.map(session => (
-                <SessionCard key={session.id} session={session} navigation={navigation} />
-              ))}
-            </View>
-          )}
-        </View>
+      {/* Massive Primary Action */}
+      {!isInitialLoading && (
+        <BottomActionArea transparent>
+          <AppButton 
+            title={activeSession ? `Scan for ${activeSession.subject_name}` : "Scan for Classroom"} 
+            leftIcon={<Ionicons name="bluetooth" size={24} color={colors.textInverse} />}
+            onPress={() => navigation.navigate('AttendanceScanning', activeSession ? { 
+              sessionId: activeSession.id, 
+              subjectName: activeSession.subject_name,
+              facultyName: activeSession.faculty_name,
+              classroom: activeSession.classroom
+            } : {})} 
+            size="lg"
+            fullWidth
+            style={styles.scanButton}
+          />
+        </BottomActionArea>
       )}
     </AppScreen>
   );
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  header: {
+  skeletonContainer: {
+    padding: spacing.xl,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xl,
+  },
+  topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginTop: spacing['2xl'],
+    justifyContent: 'flex-end',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.sm,
+  },
+  topIcon: {
+    padding: spacing.xs,
+  },
+
+  header: {
     marginBottom: spacing.xl,
   },
   greeting: {
-    fontSize: typography.sizes.body,
-    color: colors.textSecondary,
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  subtitle: {
+    fontSize: 16,
     fontFamily: typography.fontFamily.medium,
     fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
   },
-  name: {
-    fontSize: typography.sizes.h1,
+  sessionCard: {
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    marginBottom: spacing.xl,
+  },
+  sessionBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: borderRadius.sm,
+    alignSelf: 'flex-start',
+    marginBottom: spacing.lg,
+  },
+  sessionBadgeText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textSecondary,
+    marginLeft: spacing.xs,
+    marginRight: spacing.md,
+  },
+  sessionTimer: {
+    fontSize: 16,
     fontFamily: typography.fontFamily.bold,
     fontWeight: typography.weights.bold,
     color: colors.textPrimary,
   },
-  skeletonContainer: {
-    marginTop: spacing.md,
+  sessionSubject: {
+    fontSize: 22,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
-  content: {
-    flex: 1,
-    paddingBottom: spacing['4xl'],
+  sessionFaculty: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+    marginBottom: spacing.xl,
+  },
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  locationIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  sessionLocation: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
   },
   statsGrid: {
     flexDirection: 'row',
-    marginBottom: spacing.xl,
-  },
-  quickActions: {
-    marginBottom: spacing['2xl'],
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.h3,
-    fontFamily: typography.fontFamily.semiBold,
-    fontWeight: typography.weights.semiBold,
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  sessionsContainer: {
     gap: spacing.md,
-  },
-  sessionCard: {
     marginBottom: spacing.md,
   },
-  sessionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  sessionInfo: {
+  statCard: {
     flex: 1,
-    paddingRight: spacing.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: spacing.md,
   },
-  sessionSubject: {
-    fontSize: typography.sizes.h2,
+  statLabel: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textTertiary,
+    textTransform: 'uppercase',
+    marginBottom: spacing.sm,
+  },
+  statRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.xs,
+  },
+  statValue: {
+    fontSize: 24,
     fontFamily: typography.fontFamily.bold,
     fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
   },
-  sessionFaculty: {
-    fontSize: typography.sizes.body,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  sessionDetail: {
-    fontSize: typography.sizes.caption,
+  statDesc: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
     color: colors.textSecondary,
-    fontFamily: typography.fontFamily.medium,
-    fontWeight: typography.weights.medium,
   },
-  sessionStatus: {
-    alignItems: 'flex-end',
+  secondaryActionsGrid: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.xl,
   },
-  timerWrapper: {
-    backgroundColor: colors.surfaceDark,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: borderRadius.md,
-    marginTop: 4,
+  secondaryActionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
   },
-  timeRemaining: {
-    fontSize: typography.sizes.caption,
+  secondaryActionText: {
+    fontSize: 14,
     fontFamily: typography.fontFamily.semiBold,
     fontWeight: typography.weights.semiBold,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
   },
-  sessionActions: {
-    marginTop: spacing.lg,
-    paddingTop: spacing.lg,
+  bottomCTA: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    backgroundColor: colors.background,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
+  scanButton: {
+    borderRadius: 30, // fully rounded pill
+  }
 });

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { facultyService } from '../../services/facultyService';
 import { AbsentStudentOut } from '../../types/attendance';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppBadge } from '../../components/ui/AppBadge';
 import { useTheme, useStyles, Colors } from '../../theme';
@@ -95,13 +95,17 @@ export const AbsentStudentsScreen = ({ route, navigation }: any) => {
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  list: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  card: { marginBottom: spacing.md },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.xs },
-  name: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  prn: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  percText: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.bold, color: colors.success },
-  cardDetails: { marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border },
-  detailText: { fontSize: typography.sizes.caption, color: colors.textTertiary },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl }
+  list: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
+  card: { 
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    marginBottom: spacing.xl,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.md },
+  name: { fontSize: 20, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary, marginBottom: spacing.md },
+  prn: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textSecondary },
+  percText: { fontSize: 24, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.success },
+  cardDetails: { marginTop: spacing.xs, paddingTop: spacing.xs },
+  detailText: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textTertiary },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing['4xl'], fontFamily: typography.fontFamily.medium, fontSize: 16 }
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
-import { AppScreen } from '../components/ui/AppScreen';
+import { AppScreen } from '../components/layout/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppBadge } from '../components/ui/AppBadge';
 import { useTheme, useStyles, Colors } from '../theme';
@@ -75,10 +75,13 @@ export const StudentRiskList = ({ navigation }: any) => {
     const badge = getSeverityBadge(item.severity);
     
     return (
-      <TouchableOpacity onPress={() => navigation.navigate('StudentAttendanceDetails', { studentId: item.studentId, studentName: item.studentName })}>
+      <TouchableOpacity 
+        activeOpacity={0.8}
+        onPress={() => navigation.navigate('StudentAttendanceDetails', { studentId: item.studentId, studentName: item.studentName })}
+      >
         <AppCard style={styles.card}>
           <View style={styles.header}>
-            <View>
+            <View style={styles.studentInfo}>
               <Text style={styles.name}>{item.studentName}</Text>
               <Text style={styles.prn}>{item.studentRollNumber}</Text>
             </View>
@@ -89,13 +92,15 @@ export const StudentRiskList = ({ navigation }: any) => {
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Attendance</Text>
               <Text style={[styles.metricValue, item.overallAttendanceRate < 75 ? { color: colors.error } : {}]}>
-                {item.overallAttendanceRate}%
+                {item.overallAttendanceRate.toFixed(1)}%
               </Text>
             </View>
+            <View style={styles.metricDivider} />
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Risk Score</Text>
-              <Text style={styles.metricValue}>{item.riskScore}</Text>
+              <Text style={styles.metricValue}>{item.riskScore.toFixed(0)}</Text>
             </View>
+            <View style={styles.metricDivider} />
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>Active Alerts</Text>
               <Text style={styles.metricValue}>{item.activeAlertsCount}</Text>
@@ -104,7 +109,7 @@ export const StudentRiskList = ({ navigation }: any) => {
           
           {item.consecutiveAbsences > 0 && (
             <View style={styles.warningBanner}>
-              <Ionicons name="warning" size={16} color={colors.warning} style={{ marginRight: spacing.xs }} />
+              <Ionicons name="warning" size={16} color={colors.warning} style={{ marginRight: spacing.sm }} />
               <Text style={styles.warningText}>{item.consecutiveAbsences} consecutive absences</Text>
             </View>
           )}
@@ -115,6 +120,11 @@ export const StudentRiskList = ({ navigation }: any) => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
+      <View style={styles.headerContainer}>
+        <Text style={styles.pageTitle}>At-Risk Students</Text>
+        <Text style={styles.pageSubtitle}>Monitor students requiring attention</Text>
+      </View>
+      
       <FlatList
         data={riskProfiles}
         keyExtractor={item => item.studentId}
@@ -128,16 +138,107 @@ export const StudentRiskList = ({ navigation }: any) => {
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  listContainer: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  card: { marginBottom: spacing.md },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.md },
-  name: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  prn: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  metricsContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm, backgroundColor: colors.background, padding: spacing.sm, borderRadius: 8 },
-  metric: { alignItems: 'center' },
-  metricLabel: { fontSize: typography.sizes.caption, color: colors.textTertiary, marginBottom: 2 },
-  metricValue: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  warningBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceDark, padding: spacing.sm, borderRadius: 4, marginTop: spacing.xs },
-  warningText: { fontSize: typography.sizes.caption, color: colors.warning, fontFamily: typography.fontFamily.medium },
-  emptyText: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl },
+  headerContainer: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  pageSubtitle: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+  },
+  listContainer: { 
+    paddingHorizontal: spacing.md, 
+    paddingBottom: spacing['4xl'] 
+  },
+  card: {
+    marginBottom: spacing.md,
+    borderRadius: 24, // Rounded cards
+    backgroundColor: colors.background,
+    padding: spacing.md,
+  },
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-start', 
+    marginBottom: spacing.lg 
+  },
+  studentInfo: {
+    flex: 1,
+  },
+  name: { 
+    fontSize: 20, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  prn: { 
+    fontSize: 14, 
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary 
+  },
+  metricsContainer: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center',
+    marginBottom: spacing.md, 
+    backgroundColor: colors.surface, 
+    padding: spacing.md, 
+    borderRadius: 16 
+  },
+  metric: { 
+    alignItems: 'center',
+    flex: 1,
+  },
+  metricDivider: {
+    width: 1,
+    height: '100%',
+    backgroundColor: colors.border,
+  },
+  metricLabel: { 
+    fontSize: 12, 
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+    color: colors.textTertiary, 
+    textTransform: 'uppercase',
+    marginBottom: spacing.xs 
+  },
+  metricValue: { 
+    fontSize: 20, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary 
+  },
+  warningBanner: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    backgroundColor: '#FFFBEB', // Light amber background
+    padding: spacing.md, 
+    borderRadius: 12, 
+    marginTop: spacing.xs 
+  },
+  warningText: { 
+    fontSize: 14, 
+    color: '#D97706', // Amber 600
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
+  },
+  emptyText: { 
+    textAlign: 'center', 
+    color: colors.textSecondary, 
+    fontFamily: typography.fontFamily.medium,
+    marginTop: spacing['4xl'],
+    fontSize: 16,
+  },
 });

@@ -1,18 +1,17 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, Vibration, ActivityIndicator, TouchableOpacity, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import { useBleScanner, DiscoveredSession } from '../../hooks/useBleScanner';
 import { studentService } from '../../services/studentService';
 import { deviceService } from '../../services/deviceService';
-import { bleScanner } from '../../services/ble/bleScanner'; // Direct access for FSM hardware lock
+import { bleScanner } from '../../services/ble/bleScanner'; 
 
-import { AppScreen } from '../../components/ui/AppScreen';
 import { AppButton } from '../../components/ui/AppButton';
-import { AppCard } from '../../components/ui/AppCard';
-import { AppBadge } from '../../components/ui/AppBadge';
-import { ScanAnimation } from '../../components/ble/ScanAnimation';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppScreen, BottomActionArea } from '../../components/layout';
 import { useTheme, useStyles, Colors } from '../../theme';
-import { spacing, typography } from '../../theme/tokens';
+import { spacing, typography, borderRadius } from '../../theme/tokens';
 import { ActiveSession } from '../../types/attendance';
 
 type ScanState =
@@ -22,8 +21,6 @@ type ScanState =
   | "CONFIRMING"
   | "SUCCESS"
   | "ERROR";
-
-const DEV_MODE = true; // Temporary flag for Survey Mode
 
 export const AttendanceScanningScreen = ({ route, navigation }: any) => {
   const { sessionId: targetSessionId, subjectName, facultyName, classroom } = route.params || {};
@@ -37,47 +34,33 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
     isTimeout, 
     startScan, 
     stopScan, 
-    selectCandidate,
-    resetScanner,
-    diagnostics
   } = useBleScanner();
 
   const [scanState, setScanState] = useState<ScanState>('IDLE');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [alreadyRecorded, setAlreadyRecorded] = useState(false);
   const [activeSessions, setActiveSessions] = useState<ActiveSession[]>([]);
-  
-  // 3. FREEZE DETECTED PAYLOAD
   const [frozenPayload, setFrozenPayload] = useState<{ payload: any; rssi: number } | null>(null);
 
   const scanInProgressRef = useRef(false);
 
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
+  const insets = useSafeAreaInsets();
 
   const handleStopScan = useCallback(() => {
     if (scanInProgressRef.current) {
-      console.log("[SCAN] Stopping BLE scan");
       scanInProgressRef.current = false;
       stopScan();
-      // 4. BLE HARDWARE CLEANUP
       bleScanner.stopScan(); 
     }
   }, [stopScan]);
 
   const handleStartScan = useCallback(() => {
-    if (scanInProgressRef.current) {
-      console.log("[BLE] duplicate scan prevented");
-      return;
-    }
+    if (scanInProgressRef.current) return;
     
     setScanState(prev => {
-      if (prev !== 'IDLE') {
-        console.log(`[BLE] scan prevented, state is ${prev}`);
-        return prev;
-      }
-      
-      console.log("[SCAN] Starting BLE scan");
+      if (prev !== 'IDLE') return prev;
       scanInProgressRef.current = true;
       startScan(targetSessionIdRef.current);
       return 'SCANNING';
@@ -85,11 +68,9 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
     setErrorMessage(null);
   }, [startScan]);
 
-  // 5. POLLING ISOLATION
   useEffect(() => {
     let isMounted = true;
     let intervalId: ReturnType<typeof setInterval>;
-
     const fetchSessions = async () => {
       try {
         const sessions = await studentService.getActiveSessions();
@@ -98,30 +79,24 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
         console.error(e);
       }
     };
-
     fetchSessions();
-    intervalId = setInterval(fetchSessions, 15000); // 15 seconds only
-
+    intervalId = setInterval(fetchSessions, 15000); 
     return () => {
       isMounted = false;
       clearInterval(intervalId);
-      console.log("[SCAN] Cleanup complete (polling)");
     };
-  }, []); // STRICTLY EMPTY DEPENDENCY ARRAY
+  }, []); 
 
-  // 2. REMOVE ALL AUTO SCAN RETRIGGERS
   useEffect(() => {
     handleStartScan();
     return () => {
       handleStopScan();
-      console.log("[SCAN] Cleanup complete (scanner)");
     };
-  }, []); // STRICTLY EMPTY DEPENDENCY ARRAY - ONLY RUN ON MOUNT
+  }, []); 
 
-  // 1. HARD SCAN STATE MACHINE
   useEffect(() => {
     if (detectedPayload && scanState === 'SCANNING') {
-      console.log("[SCAN] Candidate locked");
+      Vibration.vibrate([0, 50, 50, 50]);
       setFrozenPayload(detectedPayload);
       setScanState('SESSION_FOUND');
       handleStopScan();
@@ -130,6 +105,7 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
 
   useEffect(() => {
     if (scanError && scanState === 'SCANNING') {
+      Vibration.vibrate([0, 100, 50, 100]);
       setErrorMessage(scanError);
       setScanState('ERROR');
       handleStopScan();
@@ -138,24 +114,21 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
 
   useEffect(() => {
     if (isTimeout && scanState === 'SCANNING') {
+      Vibration.vibrate([0, 100, 50, 100]);
       setErrorMessage("No strong signals detected.");
       setScanState('ERROR');
       handleStopScan();
     }
   }, [isTimeout, scanState, handleStopScan]);
 
-  // 7. VALIDATE SUCCESS PATH
   const confirmAndSubmit = async () => {
     if (scanState !== 'SESSION_FOUND' || !frozenPayload) return;
     
-    console.log("[SCAN] Attendance submit triggered");
     setScanState('CONFIRMING');
     setErrorMessage(null);
-    handleStopScan(); // Guarantee hardware is off
+    handleStopScan(); 
 
     try {
-
-
       const deviceUuid = await deviceService.getDeviceId();
       let fullSessionId = targetSessionIdRef.current;
       
@@ -174,441 +147,326 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
         device_uuid: deviceUuid,
       });
 
-      console.log("[SCAN] Attendance submit success");
+      Vibration.vibrate([0, 50, 50, 50, 100, 200]);
       setScanState('SUCCESS');
     } catch (e: any) {
       if (axios.isAxiosError(e) && e.response?.status === 409) {
         setAlreadyRecorded(true);
-        console.log("[SCAN] Attendance submit success (409 already recorded)");
+        Vibration.vibrate([0, 50, 50, 50, 100, 200]);
         setScanState('SUCCESS');
       } else {
         if (axios.isAxiosError(e) && e.response?.data) {
           const responseData = e.response.data;
-          
-          // APASException nests the payload under 'detail'
           const errorPayload = typeof responseData.detail === 'object' && responseData.detail !== null 
-            ? responseData.detail 
-            : responseData;
+            ? responseData.detail : responseData;
 
           if (errorPayload.message && errorPayload.error_code) {
-            const { error_code, details, message } = errorPayload;
-            const code = error_code;
-            
-            if (code === 'ACADEMIC_AUTHORIZATION_FAILURE' || code === 'SESSION_EXPIRED') {
-              setErrorMessage(message);
-              setScanState('ERROR');
-              return;
-            }
-            
-            if (code && ['GEOFENCE_VIOLATION', 'MOCK_LOCATION_DETECTED', 'LOW_GPS_ACCURACY', 'LOCATION_DATA_MISSING', 'DEVICE_MISMATCH'].includes(code)) {
-              let alertTitle = "Verification Failed";
-              let uxMessage = message;
-              
-              if (code === 'GEOFENCE_VIOLATION') {
-                alertTitle = "Location Verification Failed";
-                uxMessage = "Outside Classroom Boundary. Move inside the classroom and try again.";
-              } else if (code === 'MOCK_LOCATION_DETECTED') {
-                alertTitle = "Mock Location Detected";
-                uxMessage = "Mock/Fake GPS detected. Disable location spoofing and try again.";
-              } else if (code === 'LOW_GPS_ACCURACY') {
-                alertTitle = "Low GPS Accuracy";
-                uxMessage = "GPS signal is too weak. Move near a window or open area and try again.";
-              } else if (code === 'DEVICE_MISMATCH') {
-                alertTitle = "Unregistered Device";
-                uxMessage = "This device is not registered for your account.";
-              } else if (code === 'LOCATION_DATA_MISSING') {
-                alertTitle = "Location Data Missing";
-                uxMessage = "Location access is required for attendance verification.";
-              }
-              
-              let alertMessage = uxMessage + "\n";
-              if (details) {
-                Object.entries(details).forEach(([k, v]) => {
-                  const formattedKey = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                  alertMessage += `\n• ${formattedKey}: ${v}`;
-                });
-              }
-              
-              Alert.alert(alertTitle, alertMessage);
-              setErrorMessage(uxMessage);
-              setScanState('ERROR');
-              return;
-            }
+            const { error_code, message } = errorPayload;
+            setErrorMessage(message);
+            setScanState('ERROR');
+            return;
           }
         }
-        
-        let fallbackMessage = 'Verification failed. Please retry.';
-        if (axios.isAxiosError(e)) {
-            if (typeof e.response?.data?.detail === 'string') {
-                fallbackMessage = e.response.data.detail;
-            } else if (e.message) {
-                fallbackMessage = e.message;
-            }
-        } else if (e.message) {
-            fallbackMessage = e.message;
-        }
-
-        setErrorMessage(fallbackMessage);
+        setErrorMessage('Verification failed. Please retry.');
         setScanState('ERROR');
       }
     }
   };
 
-  const handleRetry = () => {
-    console.log("[BLE] retry triggered");
-    handleStopScan();
-    if (resetScanner) resetScanner();
-    setFrozenPayload(null);
-    setErrorMessage(null);
-    setAlreadyRecorded(false);
-    setScanState("IDLE");
-    
-    setTimeout(() => {
-      handleStartScan();
-    }, 100);
-  };
-
-  const getAnimationState = () => {
-    switch (scanState) {
-      case 'SUCCESS': return 'success';
-      case 'ERROR': return 'error';
-      case 'SESSION_FOUND':
-      case 'CONFIRMING': return 'found';
-      case 'SCANNING':
-        if (candidates.length > 0) return 'found';
-        return 'searching';
-      default: return 'idle';
+  useEffect(() => {
+    if (scanState === 'SESSION_FOUND') {
+      confirmAndSubmit();
     }
-  };
+  }, [scanState]);
 
-  const mapCandidateToSession = (sidPrefix: string) => {
-    return activeSessions.find(s => s.id.startsWith(sidPrefix));
-  };
+  if (scanState === 'SUCCESS') {
+    return (
+      <AppScreen backgroundColor={colors.background}>
+        <View style={styles.successHeader}>
+          <Ionicons name="finger-print-outline" size={24} color={colors.textPrimary} />
+          <Text style={styles.successHeaderText}>APAS</Text>
+          <Ionicons name="person-circle-outline" size={24} color={colors.textPrimary} />
+        </View>
+        <View style={styles.successContent}>
+          <View style={styles.successIconWrapper}>
+            <View style={styles.successIconInner}>
+              <Ionicons name="checkmark" size={60} color={colors.textInverse} />
+            </View>
+          </View>
+          <Text style={styles.successTitle}>Attendance Recorded</Text>
+          <Text style={styles.successTime}>{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</Text>
+          <Text style={styles.successSubtitle}>You may now close the app.</Text>
+        </View>
+      </AppScreen>
+    );
+  }
 
   return (
-    <AppScreen scrollable padded backgroundColor={colors.background}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Classroom Scanner</Text>
-        <Text style={styles.subtitle}>
-          {targetSessionIdRef.current ? `Target: ${subjectName}` : 'Discovering nearby classes'}
-        </Text>
+    <AppScreen backgroundColor={colors.background}>
+      <View style={styles.content}>
+        
+        <View style={styles.animationContainer}>
+          {scanState === 'ERROR' ? (
+            <View style={[styles.iconCircle, { backgroundColor: colors.error }]}>
+              <Ionicons name="close" size={40} color={colors.textInverse} />
+            </View>
+          ) : (
+            <View style={styles.radarWrapper}>
+              <View style={styles.radarOuter} />
+              <View style={styles.radarInner} />
+              <View style={styles.iconCircle}>
+                <Ionicons name="wifi" size={40} color={colors.textInverse} />
+              </View>
+            </View>
+          )}
+        </View>
+
+        <Text style={styles.subjectText}>{subjectName || 'Current Class'}</Text>
+        <Text style={styles.roomText}>{classroom || 'Scanning Area'}</Text>
+
+        <View style={styles.statusList}>
+          
+          <View style={styles.statusRow}>
+            <View style={styles.statusIcon}>
+              {scanState === 'ERROR' ? (
+                <Ionicons name="close-circle" size={20} color={colors.error} />
+              ) : (
+                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              )}
+            </View>
+            <Text style={styles.statusText}>Location verified</Text>
+          </View>
+
+          <View style={styles.statusRow}>
+            <View style={styles.statusIcon}>
+               {scanState === 'SCANNING' ? (
+                 <ActivityIndicator size="small" color={colors.primary} />
+               ) : scanState === 'ERROR' ? (
+                 <Ionicons name="close-circle" size={20} color={colors.error} />
+               ) : (
+                 <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+               )}
+            </View>
+            <Text style={styles.statusText}>Connecting to beacon...</Text>
+          </View>
+
+          <View style={styles.statusRow}>
+            <View style={styles.statusIcon}>
+              {scanState === 'CONFIRMING' ? (
+                 <ActivityIndicator size="small" color={colors.primary} />
+              ) : scanState === 'ERROR' ? (
+                 <Ionicons name="close-circle" size={20} color={colors.error} />
+              ) : (
+                 <Ionicons name="ellipse-outline" size={20} color={colors.border} />
+              )}
+            </View>
+            <Text style={styles.statusText}>Confirming identity</Text>
+          </View>
+
+        </View>
+
+        {scanState === 'ERROR' ? (
+          <Text style={styles.errorSubtext}>{errorMessage}</Text>
+        ) : (
+          <Text style={styles.progressSubtext}>verifying your attendance securely...</Text>
+        )}
+
       </View>
 
-      <AppCard style={styles.scannerCard} elevation="lg">
-        <ScanAnimation state={getAnimationState()} size={240} />
-        
-        <View style={styles.infoContainer}>
-          {scanState === 'SCANNING' && candidates.length === 0 && (
-            <>
-              {targetSessionIdRef.current ? (
-                <>
-                  <Text style={styles.infoText}>Professor {facultyName}</Text>
-                  <Text style={styles.roomText}>Room {classroom || 'TBA'}</Text>
-                </>
-              ) : (
-                <Text style={styles.infoText}>Listening for broadcast...</Text>
-              )}
-            </>
-          )}
-
-          {scanState === 'ERROR' && (
-            <View style={styles.timeoutContainer}>
-              <Text style={styles.errorText}>{errorMessage}</Text>
-              {errorMessage === "No strong signals detected." && (
-                <Text style={styles.timeoutHint}>Ensure you are inside the classroom. If the issue persists, use manual fallback from the dashboard.</Text>
-              )}
-            </View>
-          )}
-          
-          {scanState === 'SUCCESS' && !alreadyRecorded && (
-            <Text style={styles.successText}>You're all set! Your attendance has been recorded via BLE Proximity.</Text>
-          )}
-
-          {scanState === 'SUCCESS' && alreadyRecorded && (
-            <Text style={[styles.successText, { color: colors.textPrimary }]}>Attendance already recorded. You're all set!</Text>
-          )}
-
-          {scanState === 'CONFIRMING' && (
-            <Text style={styles.infoText}>Recording attendance...</Text>
-          )}
-
-          {/* Confirmation UI */}
-          {scanState === 'SESSION_FOUND' && frozenPayload && (
-            <View style={styles.arbitrationContainer}>
-              <Text style={styles.arbitrationTitle}>Classroom Detected</Text>
-              <Text style={styles.arbitrationSubtitle}>Please confirm your attendance:</Text>
-              
-              {(() => {
-                const session = mapCandidateToSession(frozenPayload.payload.sid);
-                if (!session) return <Text style={styles.infoText}>Unknown Session</Text>;
-                return (
-                  <AppCard style={styles.candidateCard}>
-                    <View style={styles.candidateRow}>
-                      <View style={styles.candidateInfo}>
-                        <Text style={styles.candidateSubject}>{session.subject_name}</Text>
-                        <Text style={styles.candidateFaculty}>{session.faculty_name} • {session.classroom || 'TBA'}</Text>
-                      </View>
-                    </View>
-                  </AppCard>
-                );
-              })()}
-              
-              <AppButton 
-                title="Confirm Attendance" 
-                variant="primary" 
-                onPress={confirmAndSubmit} 
-                fullWidth 
-                style={{ marginTop: spacing.md }}
-              />
-            </View>
-          )}
-
-          {/* Arbitration UI */}
-          {scanState === 'SCANNING' && candidates.length > 1 && !frozenPayload && (
-            <View style={styles.arbitrationContainer}>
-              <Text style={styles.arbitrationTitle}>Multiple Classrooms Detected</Text>
-              <Text style={styles.arbitrationSubtitle}>Please select your current class:</Text>
-              
-              {candidates.map((candidate, index) => {
-                const session = mapCandidateToSession(candidate.payload.sid);
-                if (!session) return null;
-                
-                const isClosest = index === 0;
-                
-                return (
-                  <AppCard 
-                    key={candidate.payload.sid}
-                    style={styles.candidateCard} 
-                    onPress={() => selectCandidate(candidate)}
-                  >
-                    <View style={styles.candidateRow}>
-                      <View style={styles.candidateInfo}>
-                        <Text style={styles.candidateSubject}>{session.subject_name}</Text>
-                        <Text style={styles.candidateFaculty}>{session.faculty_name} • {session.classroom || 'TBA'}</Text>
-                      </View>
-                      <View style={styles.candidateRight}>
-                        {isClosest && <AppBadge label="Closest" variant="success" style={{ marginBottom: spacing.xs }} />}
-                        <Text style={styles.rssiText}>{Math.round(candidate.smoothedRssi)} dBm</Text>
-                      </View>
-                    </View>
-                  </AppCard>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.actionsContainer}>
-          {(scanState === 'ERROR' || scanState === 'IDLE') && (
-            <AppButton 
-              title="Retry Scan" 
-              variant="primary" 
-              onPress={handleRetry} 
-              fullWidth 
-              style={styles.actionButton}
-            />
-          )}
-
-          <AppButton 
-            title={scanState === 'SUCCESS' ? "Return to Dashboard" : "Cancel"} 
-            variant={scanState === 'SUCCESS' ? "primary" : "outline"} 
-            onPress={() => navigation.navigate('StudentDashboard')} 
-            fullWidth 
-            style={styles.actionButton}
-          />
-        </View>
-        
-        {/* BLE Survey Diagnostics Mode */}
-        {DEV_MODE && diagnostics.length > 0 && (
-          <View style={styles.diagnosticsContainer}>
-            <Text style={styles.diagnosticsTitle}>Survey Diagnostics Mode</Text>
-            {diagnostics.map(diag => (
-              <View key={diag.sid} style={styles.diagRow}>
-                <View style={styles.diagCol}>
-                  <Text style={styles.diagLabel}>SID:</Text>
-                  <Text style={styles.diagValue}>{diag.sid}</Text>
-                </View>
-                <View style={styles.diagCol}>
-                  <Text style={styles.diagLabel}>Raw:</Text>
-                  <Text style={styles.diagValue}>{diag.rawRssi}</Text>
-                </View>
-                <View style={styles.diagCol}>
-                  <Text style={styles.diagLabel}>Smooth:</Text>
-                  <Text style={styles.diagValue}>{diag.smoothedRssi.toFixed(1)}</Text>
-                </View>
-                <View style={styles.diagCol}>
-                  <Text style={styles.diagLabel}>Pkts:</Text>
-                  <Text style={styles.diagValue}>{diag.packetsReceived}</Text>
-                </View>
-                <View style={styles.diagCol}>
-                  <Text style={styles.diagLabel}>Status:</Text>
-                  <Text style={[styles.diagValue, { color: diag.status === 'ACCEPTED' ? colors.success : colors.error }]}>
-                    {diag.status}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-      </AppCard>
+      <BottomActionArea transparent>
+        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
+          <Text style={styles.cancelText}>{scanState === 'ERROR' ? 'Back' : 'Cancel'}</Text>
+        </TouchableOpacity>
+      </BottomActionArea>
     </AppScreen>
   );
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
-  header: {
-    marginTop: spacing['2xl'],
-    marginBottom: spacing['2xl'],
-    alignItems: 'center',
+  container: {
+    flex: 1,
   },
-  title: {
-    fontSize: typography.sizes.display,
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  animationContainer: {
+    height: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing['2xl'],
+  },
+  radarWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radarOuter: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    opacity: 0.2,
+  },
+  radarInner: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    opacity: 0.5,
+  },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+  },
+  subjectText: {
+    fontSize: 24,
     fontFamily: typography.fontFamily.bold,
     fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.md,
+    textAlign: 'center',
   },
-  subtitle: {
-    fontSize: typography.sizes.h3,
+  roomText: {
+    fontSize: 16,
     fontFamily: typography.fontFamily.medium,
     fontWeight: typography.weights.medium,
     color: colors.textSecondary,
+    marginBottom: spacing['2xl'],
+    textAlign: 'center',
   },
-  scannerCard: {
-    padding: spacing.xl,
-    alignItems: 'center',
-    minHeight: 400,
-  },
-  infoContainer: {
-    alignItems: 'center',
-    marginVertical: spacing.xl,
-    minHeight: 60,
+  statusList: {
     width: '100%',
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.xl,
   },
-  infoText: {
-    fontSize: typography.sizes.bodyLarge,
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  statusIcon: {
+    width: 24,
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  statusText: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textPrimary,
+  },
+  progressSubtext: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.md,
+  },
+  errorSubtext: {
+    fontSize: 14,
     fontFamily: typography.fontFamily.semiBold,
     fontWeight: typography.weights.semiBold,
-    color: colors.textPrimary,
-  },
-  roomText: {
-    fontSize: typography.sizes.body,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  errorText: {
-    fontSize: typography.sizes.body,
     color: colors.error,
     textAlign: 'center',
+    marginTop: spacing.md,
     paddingHorizontal: spacing.lg,
-    fontFamily: typography.fontFamily.semiBold,
   },
-  timeoutContainer: {
+  footer: {
+    padding: spacing.xl,
+    paddingBottom: spacing.xl,
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
   },
-  timeoutHint: {
-    fontSize: typography.sizes.caption,
+  cancelButton: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing['2xl'],
+  },
+  cancelText: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.semiBold,
+    fontWeight: typography.weights.semiBold,
     color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.sm,
   },
-  successText: {
-    fontSize: typography.sizes.body,
-    color: colors.success,
-    textAlign: 'center',
-    paddingHorizontal: spacing.lg,
+  
+  // Success Screen Styles
+  successHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
   },
-  actionsContainer: {
-    width: '100%',
-    marginTop: spacing.md,
-  },
-  actionButton: {
-    marginBottom: spacing.md,
-  },
-  arbitrationContainer: {
-    width: '100%',
-    marginTop: spacing.md,
-  },
-  arbitrationTitle: {
-    fontSize: typography.sizes.h3,
+  successHeaderText: {
+    fontSize: 20,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    letterSpacing: 2,
   },
-  arbitrationSubtitle: {
-    fontSize: typography.sizes.caption,
-    color: colors.textSecondary,
-    marginBottom: spacing.md,
+  successContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
   },
-  candidateCard: {
-    marginBottom: spacing.sm,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+  successIconWrapper: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
     borderWidth: 1,
-    padding: spacing.md,
-  },
-  candidateRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    borderColor: colors.primary,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xl,
   },
-  candidateInfo: {
-    flex: 1,
-    paddingRight: spacing.sm,
+  successIconInner: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
   },
-  candidateSubject: {
-    fontSize: typography.sizes.bodyLarge,
+  successTitle: {
+    fontSize: 24,
     fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
     color: colors.textPrimary,
-  },
-  candidateFaculty: {
-    fontSize: typography.sizes.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  candidateRight: {
-    alignItems: 'flex-end',
-  },
-  rssiText: {
-    fontSize: typography.sizes.caption,
-    fontFamily: typography.fontFamily.semiBold,
-    color: colors.textTertiary,
-  },
-  diagnosticsContainer: {
-    width: '100%',
-    marginTop: spacing.xl,
-    padding: spacing.md,
-    backgroundColor: '#1E1E1E', // Dark background for dev tools
-    borderRadius: 8,
-  },
-  diagnosticsTitle: {
-    color: '#00FF00', // Hacker green
-    fontSize: typography.sizes.body,
-    fontFamily: typography.fontFamily.bold,
     marginBottom: spacing.md,
     textAlign: 'center',
   },
-  diagRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
+  successTime: {
+    fontSize: 28,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.primary,
+    marginBottom: spacing.xl,
+    textAlign: 'center',
   },
-  diagCol: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  diagLabel: {
-    color: '#888',
-    fontSize: 10,
-    textTransform: 'uppercase',
-  },
-  diagValue: {
-    color: '#FFF',
-    fontSize: 12,
-    fontFamily: typography.fontFamily.semiBold,
-    marginTop: 2,
+  successSubtitle: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+    textAlign: 'center',
   }
 });

@@ -81,7 +81,6 @@ export const AppInput: React.FC<AppInputProps> = ({
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   container: {
-    marginBottom: spacing.md,
   },
   label: {
     fontSize: typography.sizes.bodySmall,

@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { View, Text, StyleSheet, Alert, Vibration, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
 import { studentService } from '../../services/studentService';
 import { deviceService } from '../../services/deviceService';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen } from '../../components/layout/AppScreen';
 import { AppButton } from '../../components/ui/AppButton';
+import { ResponsiveRow, BottomActionArea } from '../../components/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography } from '../../theme/tokens';
 
@@ -17,6 +20,7 @@ export const StudentQRScanScreen = ({ navigation }: any) => {
 
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!permission?.granted && permission?.canAskAgain) {
@@ -26,6 +30,7 @@ export const StudentQRScanScreen = ({ navigation }: any) => {
 
   const handleBarcodeScanned = async ({ type, data }: { type: string, data: string }) => {
     if (scanned) return;
+    Vibration.vibrate([0, 50]);
     setScanned(true);
     setStatus('submitting');
     setMessage('Verifying attendance token...');
@@ -46,13 +51,16 @@ export const StudentQRScanScreen = ({ navigation }: any) => {
       });
 
       setStatus('success');
+      Vibration.vibrate([0, 50, 50, 50, 100, 200]);
       setMessage('Attendance successfully recorded via QR Code!');
     } catch (e: any) {
       setStatus('error');
       if (axios.isAxiosError(e) && e.response?.status === 409) {
         setStatus('success');
+        Vibration.vibrate([0, 50, 50, 50, 100, 200]);
         setMessage("Attendance already recorded. You're all set!");
       } else {
+        Vibration.vibrate([0, 100, 50, 100]);
         let errorMsg = 'Verification failed. Please retry.';
         if (axios.isAxiosError(e) && e.response?.data?.detail) {
            const detail = e.response.data.detail;
@@ -94,37 +102,62 @@ export const StudentQRScanScreen = ({ navigation }: any) => {
           }}
         >
           <View style={styles.overlay}>
-            <View style={styles.scanBox} />
-            <Text style={styles.overlayText}>{message}</Text>
+            <View style={[styles.topNav, { paddingTop: Math.max(insets.top, spacing.xl) }]}>
+              <TouchableOpacity onPress={() => navigation.goBack()}>
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.centerBox}>
+              <View style={styles.scanBox}>
+                <View style={[styles.corner, styles.cornerTL]} />
+                <View style={[styles.corner, styles.cornerTR]} />
+                <View style={[styles.corner, styles.cornerBL]} />
+                <View style={[styles.corner, styles.cornerBR]} />
+              </View>
+              <Text style={styles.overlayText}>Scan the classroom QR code.</Text>
+            </View>
+            <BottomActionArea transparent>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
+                <Text style={styles.cancelText}>CANCEL</Text>
+              </TouchableOpacity>
+            </BottomActionArea>
           </View>
         </CameraView>
       ) : (
         <View style={styles.resultContainer}>
+          <Ionicons 
+            name={status === 'success' ? "checkmark-circle" : "warning"} 
+            size={80} 
+            color={status === 'success' ? colors.success : colors.error} 
+            style={{ marginBottom: spacing.md, alignSelf: 'center' }} 
+          />
           <Text style={[styles.title, { color: status === 'success' ? colors.success : colors.error }]}>
-            {status === 'success' ? 'Success' : 'Error'}
+            {status === 'success' ? 'Attendance Verified' : 'Verification Failed'}
           </Text>
           <Text style={styles.subtitle}>{message}</Text>
           
-          <View style={styles.actionRow}>
-            {status === 'error' && (
+          <BottomActionArea transparent>
+            <ResponsiveRow gap="md">
+              {status === 'error' && (
+                <AppButton 
+                  title="Try Again" 
+                  variant="primary" 
+                  onPress={() => {
+                    setScanned(false);
+                    setStatus('idle');
+                    setMessage('Position the QR code within the frame.');
+                  }} 
+                  style={{ flex: 1 }}
+                />
+              )}
               <AppButton 
-                title="Try Again" 
-                variant="primary" 
-                onPress={() => {
-                  setScanned(false);
-                  setStatus('idle');
-                  setMessage('Position the QR code within the frame.');
-                }} 
-                style={{ flex: 1, marginRight: spacing.xs }}
+                title="Dashboard" 
+                variant={status === 'success' ? 'primary' : 'outline'} 
+                onPress={() => navigation.navigate('StudentDashboard')} 
+                style={{ flex: 1 }}
               />
-            )}
-            <AppButton 
-              title="Dashboard" 
-              variant={status === 'success' ? 'primary' : 'outline'} 
-              onPress={() => navigation.navigate('StudentDashboard')} 
-              style={{ flex: 1, marginLeft: status === 'error' ? spacing.xs : 0 }}
-            />
-          </View>
+            </ResponsiveRow>
+          </BottomActionArea>
         </View>
       )}
     </View>
@@ -146,7 +179,7 @@ const getStyles = (colors: Colors) => StyleSheet.create({
     fontFamily: typography.fontFamily.bold,
     color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.md,
   },
   subtitle: {
     fontSize: typography.sizes.body,
@@ -156,24 +189,82 @@ const getStyles = (colors: Colors) => StyleSheet.create({
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'space-between',
+  },
+  topNav: {
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  centerBox: {
     alignItems: 'center',
+    justifyContent: 'center',
   },
   scanBox: {
     width: 250,
     height: 250,
-    borderWidth: 2,
-    borderColor: colors.primary,
     backgroundColor: 'transparent',
     marginBottom: spacing.xl,
+    position: 'relative',
+  },
+  corner: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderColor: colors.primary, // Blue brackets
+  },
+  cornerTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderTopLeftRadius: 16,
+  },
+  cornerTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderTopRightRadius: 16,
+  },
+  cornerBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 2,
+    borderLeftWidth: 2,
+    borderBottomLeftRadius: 16,
+  },
+  cornerBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 2,
+    borderRightWidth: 2,
+    borderBottomRightRadius: 16,
   },
   overlayText: {
-    fontSize: typography.sizes.bodyLarge,
-    fontFamily: typography.fontFamily.semiBold,
     color: '#FFF',
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    fontSize: 16,
     textAlign: 'center',
-    paddingHorizontal: spacing.xl,
+  },
+  footer: {
+    paddingBottom: spacing.xl,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    borderWidth: 1,
+    borderColor: '#FFF',
+    borderRadius: 30,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing['2xl'],
+  },
+  cancelText: {
+    color: '#FFF',
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    fontSize: 14,
+    letterSpacing: 1,
   },
   resultContainer: {
     flex: 1,

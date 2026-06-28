@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenContent } from '../../components/layout';
 import { AppCard } from '../../components/ui/AppCard';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography } from '../../theme/tokens';
@@ -55,12 +55,16 @@ export const FacultyAnalyticsDashboard = () => {
 
   return (
     <AppScreen backgroundColor={colors.background}>
-      <ScrollView
+      <ScreenContent
         contentContainerStyle={styles.container}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
         }
       >
+        <View style={styles.headerBar}>
+          <Text style={styles.pageTitle}>Analytics Dashboard</Text>
+        </View>
+
         <Text style={styles.title}>Subject Analytics</Text>
         {subjectData.map(subj => (
           <AppCard key={subj.subjectId} style={styles.card}>
@@ -102,21 +106,80 @@ export const FacultyAnalyticsDashboard = () => {
             )}
           </AppCard>
         ))}
-      </ScrollView>
+      </ScreenContent>
     </AppScreen>
   );
 };
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   container: { padding: spacing.md, paddingBottom: spacing['4xl'] },
-  title: { fontSize: typography.sizes.h3, fontFamily: typography.fontFamily.bold, color: colors.textPrimary, marginBottom: spacing.md, marginTop: spacing.md },
-  card: { marginBottom: spacing.md },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
-  name: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.semiBold, color: colors.textPrimary },
-  rate: { fontSize: typography.sizes.bodyLarge, fontFamily: typography.fontFamily.bold, color: colors.primary },
-  subtext: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  trendContainer: { marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
-  trendRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
-  trendDate: { fontSize: typography.sizes.caption, color: colors.textSecondary },
-  trendRate: { fontSize: typography.sizes.caption, color: colors.textPrimary, fontFamily: typography.fontFamily.medium },
+  headerBar: {
+    marginBottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold as any,
+    color: colors.textPrimary,
+  },
+  title: { 
+    fontSize: 20, 
+    fontFamily: typography.fontFamily.bold, 
+    color: colors.textPrimary, 
+    marginBottom: spacing.md, 
+    marginTop: spacing.md 
+  },
+  card: { 
+    marginBottom: spacing.md, 
+    padding: spacing.md, 
+    borderRadius: 24, 
+    backgroundColor: colors.background, 
+    shadowColor: colors.textPrimary, 
+    shadowOffset: { width: 0, height: 8 }, 
+    shadowOpacity: 0.08, 
+    shadowRadius: 24,
+  },
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: spacing.md 
+  },
+  name: { 
+    fontSize: 22, 
+    fontFamily: typography.fontFamily.bold, 
+    color: colors.textPrimary 
+  },
+  rate: { 
+    fontSize: 22, 
+    fontFamily: typography.fontFamily.bold, 
+    color: colors.primary 
+  },
+  subtext: { 
+    fontSize: 14, 
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textSecondary 
+  },
+  trendContainer: { 
+    marginTop: spacing.lg, 
+    paddingTop: spacing.md 
+  },
+  trendRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginBottom: spacing.xs 
+  },
+  trendDate: { 
+    fontSize: 14, 
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textSecondary 
+  },
+  trendRate: { 
+    fontSize: 14, 
+    color: colors.textPrimary, 
+    fontFamily: typography.fontFamily.semiBold 
+  },
 });

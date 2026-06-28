@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, ViewProps, StyleSheet, StyleProp, ViewStyle, TouchableOpacity } from 'react-native';
 import { useTheme, useStyles, Colors } from '../../theme';
-import { spacing, borderRadius, shadows } from '../../theme/tokens';
+import { spacing, borderRadius, shadows, components } from '../../theme/tokens';
 
 interface AppCardProps extends ViewProps {
   children: React.ReactNode;
   /**
-   * Elevation level for shadow. Defaults to 'sm'.
+   * Elevation level for shadow. Defaults to 'lg'.
    */
   elevation?: keyof typeof shadows | 'none';
   /**
@@ -29,7 +29,7 @@ interface AppCardProps extends ViewProps {
 
 export const AppCard: React.FC<AppCardProps> = ({
   children,
-  elevation = 'sm',
+  elevation = components.card.elevation,
   padded = true,
   style,
   onPress,
@@ -70,12 +70,12 @@ export const AppCard: React.FC<AppCardProps> = ({
 const getStyles = (colors: Colors) => StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    borderRadius: components.card.borderRadius,
     borderWidth: 1,
     borderColor: colors.border,
   },
   padded: {
-    padding: spacing.lg,
+    padding: components.card.padding,
   },
   disabled: {
     opacity: 0.6,

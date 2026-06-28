@@ -1,17 +1,17 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, RefreshControl, FlatList, Alert, LayoutAnimation, UIManager, Platform, Modal } from 'react-native';
+import { View, Text, StyleSheet, RefreshControl, FlatList, Alert, LayoutAnimation, UIManager, Platform, Modal, TouchableOpacity } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { Ionicons } from '@expo/vector-icons';
 import { facultyService } from '../../services/facultyService';
 import { LiveSessionResponse, StudentAttendanceRow } from '../../types/attendance';
 import { useBleBroadcast } from '../../hooks/useBleBroadcast';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOperationalRefresh } from '../../hooks/useOperationalRefresh';
-import { AppScreen } from '../../components/ui/AppScreen';
+import { AppScreen, ScreenHeader, BottomActionArea, HeroSection, ResponsiveRow } from '../../components/layout';
 import { AppButton } from '../../components/ui/AppButton';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppAvatar } from '../../components/ui/AppAvatar';
 import { AppSkeletonLoader } from '../../components/ui/AppSkeletonLoader';
-import { BroadcastStatusCard } from '../../components/ble/BroadcastStatusCard';
-import { StatCard } from '../../components/analytics/StatCard';
 import { AppEmptyState } from '../../components/ui/AppEmptyState';
 import { useTheme, useStyles, Colors } from '../../theme';
 import { spacing, typography, borderRadius } from '../../theme/tokens';
@@ -24,13 +24,13 @@ const LiveSessionSkeleton = () => {
   const styles = useStyles(getStyles);
   return (
     <View style={styles.skeletonContainer}>
-      <AppSkeletonLoader height={200} style={{ marginBottom: spacing.xl }} />
+      <AppSkeletonLoader height={240} style={{ marginBottom: spacing.xl, borderRadius: 24 }} />
       <View style={styles.statsRow}>
-        <AppSkeletonLoader height={80} style={{ flex: 1, marginRight: spacing.sm }} />
-        <AppSkeletonLoader height={80} style={{ flex: 1, marginLeft: spacing.sm }} />
+        <AppSkeletonLoader height={100} style={{ flex: 1, marginRight: spacing.sm, borderRadius: 16 }} />
+        <AppSkeletonLoader height={100} style={{ flex: 1, marginLeft: spacing.sm, borderRadius: 16 }} />
       </View>
-      <AppSkeletonLoader height={100} style={{ marginTop: spacing.xl }} />
-      <AppSkeletonLoader height={100} style={{ marginTop: spacing.md }} />
+      <AppSkeletonLoader height={80} style={{ marginTop: spacing.xl, borderRadius: 16 }} />
+      <AppSkeletonLoader height={80} style={{ marginTop: spacing.md, borderRadius: 16 }} />
     </View>
   );
 };
@@ -46,8 +46,8 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
   const qrTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
+  const insets = useSafeAreaInsets();
 
-  // BLE Broadcast Hook
   const { broadcastState, errorMessage, start, stop } = useBleBroadcast(sessionId);
 
   useEffect(() => {
@@ -62,8 +62,6 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
 
     const expiryTime = targetExpiry ? parseTime(targetExpiry) : Date.now() + 600000;
     const serverTime = targetServerTime ? parseTime(targetServerTime) : Date.now();
-    
-    // Calculate how far the local clock is behind/ahead of the server
     const clockOffset = serverTime - Date.now();
     
     const updateTime = () => {
@@ -81,7 +79,6 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
     fetchData: async () => {
       try {
         const data = await facultyService.getLiveSession(sessionId);
-        // Animate new arrivals
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         setStats(data);
       } catch (e) {
@@ -132,46 +129,49 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
   }, [qrModalVisible]);
 
   const renderStudent = ({ item }: { item: StudentAttendanceRow }) => (
-    <AppCard style={styles.studentCard} elevation="sm" padded={false}>
-      <View style={styles.studentInfo}>
-        <AppAvatar name={item.student_name} size={48} />
-        <View style={styles.studentDetails}>
-          <Text style={styles.studentName}>{item.student_name}</Text>
-          <Text style={styles.studentMeta}>
-            PRN: {item.prn} • {new Date(item.marked_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          </Text>
-          <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 4 }}>
-            Method: {item.method}
-          </Text>
-        </View>
+    <View style={styles.studentRow}>
+      <AppAvatar name={item.student_name} size={48} />
+      <View style={styles.studentDetails}>
+        <Text style={styles.studentName}>{item.student_name}</Text>
+        <Text style={styles.studentMeta}>
+          PRN {item.prn} • {new Date(item.marked_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </Text>
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <View style={[styles.statusBadge, { backgroundColor: item.status === 'ON_TIME' ? colors.successLight : colors.warningLight }]}>
-          <Text style={[styles.statusText, { color: item.status === 'ON_TIME' ? colors.success : colors.warning }]}>
-            {item.status.replace('_', ' ')}
-          </Text>
-        </View>
+      <View style={styles.statusPill}>
+        <Text style={styles.statusPillText}>{item.method}</Text>
       </View>
-    </AppCard>
+    </View>
   );
 
-  const formattedTimeLeft = `${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}`;
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
 
   if (isInitialLoading || isEnding) {
     return (
-      <AppScreen padded backgroundColor={colors.background}>
+      <AppScreen backgroundColor={colors.background}>
         <LiveSessionSkeleton />
       </AppScreen>
     );
   }
 
   return (
-    <AppScreen 
-      scrollable={false} 
-      padded={false}
-      backgroundColor={colors.background}
-    >
+    <AppScreen backgroundColor={colors.background}>
+      <ScreenHeader 
+        title="Live Session"
+        showBackButton
+        onBackPress={() => navigation.goBack()}
+        rightContent={
+          <TouchableOpacity style={styles.navButton}>
+            <Ionicons name="ellipsis-horizontal" size={24} color={colors.textPrimary} />
+          </TouchableOpacity>
+        }
+      />
+
       <FlatList
+        style={{ flex: 1 }}
         data={stats?.students || []}
         keyExtractor={(item) => item.id}
         renderItem={renderStudent}
@@ -179,126 +179,113 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         ListHeaderComponent={
           <View style={styles.headerContent}>
-            <BroadcastStatusCard
-              isBroadcasting={broadcastState === 'active'}
-              courseName={session?.subject_name || 'Live Session'}
-              sessionTime={`Time Remaining: ${formattedTimeLeft}`}
-              attendeeCount={stats?.present_count || 0}
-              style={styles.broadcastCard}
-            />
+            
+            <HeroSection>
+              <View style={styles.heroBadgeContainer}>
+                <View style={[styles.dot, { backgroundColor: colors.success }]} />
+                <Text style={styles.heroBadgeText}>ACTIVE BROADCAST</Text>
+              </View>
 
-            {broadcastState === 'failed' && (
-              <AppCard style={styles.errorCard} elevation="none">
-                <Text style={styles.errorTitle}>Broadcast Error</Text>
-                <Text style={styles.errorText}>{errorMessage}</Text>
-              </AppCard>
-            )}
+              <Text style={styles.heroSubject}>{session?.subject_name || 'Live Session'}</Text>
+              <Text style={styles.heroLocation}>{session?.classroom || 'Classroom'} • {session?.lecture_type || 'Lecture'}</Text>
 
-            <View style={styles.actionsGrid}>
-              <View style={styles.primaryAction}>
+              <View style={styles.heroTimerSection}>
+                <Text style={styles.heroTimerText}>{formatTime(timeLeft)}</Text>
+                <Text style={styles.heroTimerSubtext}>TIME REMAINING</Text>
+              </View>
+
+              <View style={styles.statsRow}>
+                <View style={styles.statCol}>
+                  <Text style={[styles.statValue, { color: colors.primary }]}>{stats?.present_count || 0}</Text>
+                  <Text style={styles.statLabel}>Present</Text>
+                </View>
+                <View style={styles.statCol}>
+                  <Text style={[styles.statValue, { color: colors.textSecondary }]}>{session?.expected_count || 0}</Text>
+                  <Text style={styles.statLabel}>Expected</Text>
+                </View>
+              </View>
+
+              {broadcastState === 'failed' && (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>{errorMessage}</Text>
+                </View>
+              )}
+
+              <ResponsiveRow gap="md" style={styles.actionsGrid}>
                 {broadcastState === 'active' || broadcastState === 'pending' ? (
-                  <AppButton 
-                    title={broadcastState === 'pending' ? "Starting..." : "Stop Broadcast"} 
-                    variant={broadcastState === 'pending' ? 'secondary' : 'outline'}
-                    loading={broadcastState === 'pending'}
-                    onPress={stop}
-                    fullWidth
-                  />
+                  <TouchableOpacity style={[styles.outlineButton, { flex: 1 }]} onPress={stop}>
+                    <Ionicons name="radio-outline" size={20} color={colors.textPrimary} />
+                    <Text style={styles.outlineButtonText}>{broadcastState === 'pending' ? "Starting..." : "Stop"}</Text>
+                  </TouchableOpacity>
                 ) : (
-                  <AppButton 
-                    title="Start Broadcast" 
-                    variant="primary"
-                    onPress={start}
-                    fullWidth
-                  />
+                  <TouchableOpacity style={[styles.primaryButton, { flex: 1 }]} onPress={start}>
+                    <Ionicons name="radio" size={20} color={colors.textInverse} />
+                    <Text style={styles.primaryButtonText}>Start</Text>
+                  </TouchableOpacity>
                 )}
-              </View>
 
-              <View style={styles.primaryAction}>
-                <AppButton 
-                  title="Show Dynamic QR" 
-                  variant="outline"
-                  onPress={() => setQrModalVisible(true)}
-                  fullWidth
-                />
-              </View>
-              
-              <View style={styles.secondaryActions}>
-                <AppButton 
-                  title={isLocked ? "Unlock" : "Lock"} 
-                  variant={isLocked ? "secondary" : "outline"}
-                  onPress={() => setIsLocked(!isLocked)} 
-                  style={{ flex: 1, marginRight: spacing.xs }}
-                />
-                <AppButton 
-                  title="End" 
-                  variant="danger" 
-                  onPress={handleEndSession}
-                  style={{ flex: 1, marginLeft: spacing.xs }}
-                />
-              </View>
+                <TouchableOpacity style={[styles.outlineButton, { flex: 1 }]} onPress={() => setQrModalVisible(true)}>
+                  <Ionicons name="qr-code-outline" size={20} color={colors.textPrimary} />
+                  <Text style={styles.outlineButtonText}>Show QR</Text>
+                </TouchableOpacity>
+              </ResponsiveRow>
+            </HeroSection>
+
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Attendance List</Text>
+              <TouchableOpacity onPress={() => setIsLocked(!isLocked)} style={styles.lockToggle}>
+                <Ionicons name={isLocked ? "lock-closed" : "lock-open"} size={16} color={isLocked ? colors.warning : colors.primary} />
+                <Text style={[styles.lockToggleText, { color: isLocked ? colors.warning : colors.primary }]}>
+                  {isLocked ? "Locked" : "Unlocked"}
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.statsRow}>
-              <StatCard 
-                title="Present" 
-                value={stats?.present_count || 0} 
-                style={{ marginRight: spacing.sm }}
-                trend="up"
-                trendValue="+1"
-              />
-              <StatCard 
-                title="Late Arrivals" 
-                value={stats?.late_count || 0} 
-                style={{ marginLeft: spacing.sm }}
-              />
-            </View>
-
-            <View style={styles.feedHeader}>
-              <Text style={styles.feedTitle}>Live Feed</Text>
-              {isRefreshing && <Text style={styles.syncingText}>Syncing...</Text>}
-            </View>
           </View>
         }
         ListEmptyComponent={
           <AppEmptyState
-            title="Waiting for Students"
-            description="The attendance feed will update automatically as students scan the BLE signal."
-            icon={<View style={styles.emptyIcon} />}
+            title="Waiting for students..."
+            description="Students scanning their phones will appear here."
+            style={{ marginTop: spacing.xl }}
           />
         }
       />
 
-      <Modal
-        visible={qrModalVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setQrModalVisible(false)}
-      >
-        <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
-          <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Dynamic QR Code</Text>
-          <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>Scan this code to mark attendance. It changes every 30 seconds.</Text>
-          
-          <View style={styles.qrWrapper}>
-            {dynamicToken ? (
-              <QRCode
-                value={dynamicToken}
-                size={250}
-                backgroundColor={colors.background}
-                color={colors.textPrimary}
-              />
-            ) : (
-              <View style={[styles.qrPlaceholder, { backgroundColor: colors.surface }]} />
-            )}
-          </View>
+      <BottomActionArea transparent>
+        <AppButton 
+          title="End Session" 
+          variant="danger" 
+          onPress={handleEndSession}
+          disabled={isEnding}
+          fullWidth
+          size="lg"
+          style={{ borderRadius: 30 }}
+        />
+      </BottomActionArea>
 
-          <AppButton 
-            title="Close" 
-            variant="primary" 
-            onPress={() => setQrModalVisible(false)} 
-            fullWidth 
-            style={{ marginTop: spacing['2xl'] }}
-          />
+      <Modal visible={qrModalVisible} animationType="slide" presentationStyle="pageSheet">
+        <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setQrModalVisible(false)} style={styles.navButton}>
+              <Ionicons name="close" size={28} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={styles.navTitle}>Dynamic QR</Text>
+            <View style={{ width: 44 }} />
+          </View>
+          <View style={styles.modalContent}>
+            <View style={styles.qrWrapper}>
+              {dynamicToken ? (
+                <QRCode value={dynamicToken} size={300} />
+              ) : (
+                <AppSkeletonLoader height={300} width={300} />
+              )}
+            </View>
+            <Text style={styles.qrInstructions}>
+              Students can scan this QR code as a fallback method to mark their attendance.
+            </Text>
+            <Text style={styles.qrTimerNote}>Refreshes automatically</Text>
+          </View>
         </View>
       </Modal>
     </AppScreen>
@@ -307,137 +294,265 @@ export const LiveSessionDetailsScreen = ({ route, navigation }: any) => {
 
 const getStyles = (colors: Colors) => StyleSheet.create({
   skeletonContainer: {
-    padding: spacing.lg,
+    padding: spacing.xl,
   },
-  listContent: {
-    paddingBottom: spacing['4xl'],
-  },
-  headerContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  broadcastCard: {
-    marginBottom: spacing.xl,
-  },
-  errorCard: {
-    backgroundColor: colors.errorLight,
-    borderColor: colors.error,
-    marginBottom: spacing.md,
-  },
-  errorTitle: {
-    fontSize: typography.sizes.body,
-    fontFamily: typography.fontFamily.bold,
-    color: colors.error,
-    marginBottom: spacing.xs,
-  },
-  errorText: {
-    fontSize: typography.sizes.bodySmall,
-    color: colors.error,
-  },
-  actionsGrid: {
-    marginBottom: spacing.xl,
-  },
-  primaryAction: {
-    marginBottom: spacing.md,
-  },
-  secondaryActions: {
+  topNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  navButton: {
+    padding: spacing.sm,
+  },
+  navTitle: {
+    fontSize: 18,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+  },
+  listContent: {
+    paddingBottom: spacing.xl,
+  },
+  headerContent: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  heroCard: {
+    padding: spacing.md,
+    backgroundColor: colors.background,
+    marginBottom: spacing.xl,
+    alignItems: 'center',
+  },
+  heroBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 16,
+    marginBottom: spacing.md,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: spacing.sm,
+  },
+  heroBadgeText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    letterSpacing: 1,
+  },
+  heroSubject: {
+    fontSize: 24,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+    textAlign: 'center',
+  },
+  heroLocation: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    fontWeight: typography.weights.medium,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+    textAlign: 'center',
+  },
+  heroTimerSection: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  heroTimerText: {
+    fontSize: 36,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+  },
+  heroTimerSubtext: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textSecondary,
+    letterSpacing: 2,
   },
   statsRow: {
     flexDirection: 'row',
-    marginBottom: spacing['2xl'],
+    width: '100%',
+    justifyContent: 'space-around',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.lg,
   },
-  feedHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  statCol: {
     alignItems: 'center',
-    marginBottom: spacing.md,
   },
-  feedTitle: {
-    fontSize: typography.sizes.h3,
-    fontFamily: typography.fontFamily.semiBold,
-    fontWeight: typography.weights.semiBold,
-    color: colors.textPrimary,
-  },
-  syncingText: {
-    fontSize: typography.sizes.caption,
-    color: colors.primary,
-    fontFamily: typography.fontFamily.medium,
-  },
-  studentCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  studentInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  studentDetails: {
-    marginLeft: spacing.md,
-    flex: 1,
-  },
-  studentName: {
-    fontSize: typography.sizes.body,
-    fontFamily: typography.fontFamily.semiBold,
-    fontWeight: typography.weights.semiBold,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  studentMeta: {
-    fontSize: typography.sizes.caption,
-    color: colors.textSecondary,
-  },
-  statusBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.md,
-    marginLeft: spacing.md,
-  },
-  statusText: {
-    fontSize: typography.sizes.caption,
+  statValue: {
+    fontSize: 28,
     fontFamily: typography.fontFamily.bold,
     fontWeight: typography.weights.bold,
   },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceDark,
+  statLabel: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textSecondary,
+  },
+  actionsGrid: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: spacing.md,
+  },
+  primaryButton: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  primaryButtonText: {
+    color: colors.textInverse,
+    fontFamily: typography.fontFamily.bold,
+    fontSize: 14,
+  },
+  outlineButton: {
+    flex: 1,
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  outlineButtonText: {
+    color: colors.textPrimary,
+    fontFamily: typography.fontFamily.bold,
+    fontSize: 14,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+    color: colors.textPrimary,
+  },
+  lockToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+  },
+  lockToggleText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    fontWeight: typography.weights.bold,
+  },
+  studentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  studentDetails: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+  studentName: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.semiBold,
+    color: colors.textPrimary,
+  },
+  studentMeta: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  statusPill: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusPillText: {
+    fontSize: 12,
+    fontFamily: typography.fontFamily.bold,
+    color: colors.textSecondary,
+  },
+  bottomBar: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   modalContainer: {
     flex: 1,
-    padding: spacing.xl,
-    justifyContent: 'center',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.md,
   },
-  modalTitle: {
-    fontSize: typography.sizes.h2,
-    fontFamily: typography.fontFamily.bold,
-    marginBottom: spacing.xs,
-  },
-  modalSubtitle: {
-    fontSize: typography.sizes.body,
-    textAlign: 'center',
-    marginBottom: spacing['3xl'],
+  modalContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
   },
   qrWrapper: {
     padding: spacing.xl,
-    backgroundColor: '#FFFFFF',
-    borderRadius: borderRadius.lg,
+    backgroundColor: '#FFF',
+    marginBottom: spacing['2xl'],
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
   },
-  qrPlaceholder: {
-    width: 250,
-    height: 250,
+  qrInstructions: {
+    fontSize: 16,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
+  qrTimerNote: {
+    fontSize: 14,
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textSecondary,
+  },
+  errorBox: {
+    backgroundColor: colors.error,
+    padding: spacing.md,
+    borderRadius: 8,
+    marginBottom: spacing.lg,
+    width: '100%',
+  },
+  errorText: {
+    color: colors.textInverse,
+    fontFamily: typography.fontFamily.medium,
+    fontSize: 14,
+    textAlign: 'center',
+  }
 });

@@ -2,64 +2,97 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { facultyService } from '../../services/facultyService';
 import { StudentAttendanceRow } from '../../types/attendance';
-import { ListItem } from '../../components/ListItem';
+import { AppScreen } from '../../components/layout/AppScreen';
+import { AppCard } from '../../components/ui/AppCard';
+import { AppBadge } from '../../components/ui/AppBadge';
+import { useTheme, useStyles, Colors } from '../../theme';
+import { spacing, typography } from '../../theme/tokens';
 
 export const StudentAttendanceTableScreen = ({ route }: any) => {
   const { sessionId } = route.params;
+  const { colors } = useTheme();
+  const styles = useStyles(getStyles);
+
   const [students, setStudents] = useState<StudentAttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStudents = async () => {
-      const data = await facultyService.getLiveSession(sessionId);
-      setStudents(data.students);
-      setLoading(false);
+      try {
+        const data = await facultyService.getLiveSession(sessionId);
+        setStudents(data.students);
+      } catch (e) {
+        console.error('Failed to fetch students', e);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchStudents();
   }, [sessionId]);
 
-  if (loading) {
-    return <View style={styles.center}><ActivityIndicator size="large" /></View>;
-  }
+  const renderItem = ({ item }: { item: StudentAttendanceRow }) => (
+    <AppCard style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.nameContainer}>
+          <Text style={styles.name}>
+            {item.roll_number ? `Roll No ${item.roll_number} | ` : ''}{item.student_name}
+          </Text>
+          <Text style={styles.prn}>PRN: {item.prn}</Text>
+        </View>
+        <AppBadge 
+          label={item.status ? item.status.replace('_', ' ') : 'UNKNOWN'} 
+          variant={item.status === 'ON_TIME' ? 'success' : 'warning'} 
+        />
+      </View>
+      <View style={styles.cardDetails}>
+        <Text style={styles.detailText}>Marked At: {new Date(item.marked_at).toLocaleTimeString()}</Text>
+        <Text style={styles.detailText}>Method: {item.method}</Text>
+      </View>
+    </AppCard>
+  );
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Present Students</Text>
-      <FlatList
-        data={students}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ListItem 
-            title={item.roll_number ? `Roll No ${item.roll_number} | ${item.student_name}` : item.student_name}
-            subtitle={`PRN: ${item.prn} • Method: ${item.method}`}
-            rightElement={
-              <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Text style={styles.time}>{new Date(item.marked_at).toLocaleTimeString()}</Text>
-                {item.status && (
-                  <View style={[styles.badge, 
-                    item.status === 'ON_TIME' ? styles.badgeGreen : styles.badgeYellow
-                  ]}>
-                    <Text style={styles.badgeText}>{item.status.replace('_', ' ')}</Text>
-                  </View>
-                )}
-              </View>
-            }
-          />
-        )}
-        ListEmptyComponent={<Text style={styles.empty}>No students present yet.</Text>}
-      />
-    </View>
+    <AppScreen backgroundColor={colors.background}>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={students}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <Text style={styles.title}>Present Students</Text>
+          }
+          ListEmptyComponent={<Text style={styles.empty}>No students present yet.</Text>}
+        />
+      )}
+    </AppScreen>
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F2F7', padding: 16 },
+const getStyles = (colors: Colors) => StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, marginTop: 40 },
-  time: { fontSize: 12, color: '#888' },
-  empty: { textAlign: 'center', color: '#888', marginTop: 20 },
-  badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
-  badgeGreen: { backgroundColor: '#E5F9E7' },
-  badgeYellow: { backgroundColor: '#FFF4E5' },
-  badgeText: { fontSize: 10, fontWeight: 'bold', color: '#333' },
+  list: { padding: spacing.xl, paddingBottom: spacing['4xl'] },
+  title: { 
+    fontSize: 28, 
+    fontFamily: typography.fontFamily.bold, 
+    fontWeight: typography.weights.bold as any, 
+    color: colors.textPrimary, 
+    marginBottom: spacing['2xl'] 
+  },
+  card: { 
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    marginBottom: spacing.xl,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.md },
+  nameContainer: { flex: 1, marginRight: spacing.sm },
+  name: { fontSize: 20, fontFamily: typography.fontFamily.bold, fontWeight: typography.weights.bold as any, color: colors.textPrimary, marginBottom: spacing.md },
+  prn: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textSecondary },
+  cardDetails: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
+  detailText: { fontSize: 14, fontFamily: typography.fontFamily.medium, fontWeight: typography.weights.medium as any, color: colors.textTertiary },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing['4xl'], fontFamily: typography.fontFamily.medium, fontSize: 16 }
 });
