@@ -204,9 +204,9 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
               <Ionicons name="checkmark" size={60} color={colors.textInverse} />
             </View>
           </View>
-          <Text style={styles.successTitle}>Attendance Recorded</Text>
+          <Text style={styles.successTitle}>{alreadyRecorded ? 'Already Recorded' : 'Attendance Recorded'}</Text>
           <Text style={styles.successTime}>{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</Text>
-          <Text style={styles.successSubtitle}>You may now close the app.</Text>
+          <Text style={styles.successSubtitle}>{alreadyRecorded ? 'Your attendance was already logged.' : 'You may now close the app.'}</Text>
         </View>
       </AppScreen>
     );

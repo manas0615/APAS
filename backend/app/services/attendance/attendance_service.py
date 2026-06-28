@@ -31,6 +31,16 @@ class AttendanceService:
         # 1. Validation pipeline
         session = await ValidationService.validate_attendance(db, student_id, data)
 
+        # 1.5 Explicit duplicate check
+        existing_record = await db.scalar(
+            select(AttendanceRecord).where(
+                AttendanceRecord.session_id == session.id,
+                AttendanceRecord.student_id == student_id,
+            )
+        )
+        if existing_record:
+            raise DuplicateAttendanceError()
+
         # 2. Persistence
         now_time = datetime.now(timezone.utc)
         started_at_aware = session.started_at
