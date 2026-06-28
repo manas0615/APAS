@@ -33,7 +33,8 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
     candidates, 
     isTimeout, 
     startScan, 
-    stopScan, 
+    stopScan,
+    selectCandidate,
   } = useBleScanner();
 
   const [scanState, setScanState] = useState<ScanState>('IDLE');
@@ -43,7 +44,7 @@ export const AttendanceScanningScreen = ({ route, navigation }: any) => {
   const [frozenPayload, setFrozenPayload] = useState<{ payload: any; rssi: number } | null>(null);
 
   const scanInProgressRef = useRef(false);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { colors } = useTheme();
   const styles = useStyles(getStyles);
