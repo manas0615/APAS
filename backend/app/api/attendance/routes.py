@@ -312,9 +312,9 @@ async def list_active_sessions(
     
     # If a student is requesting, they must only see sessions for their enrolled class
     if role == "STUDENT":
-        from app.models.student import StudentProfile
+        from app.models.student import Student
         from sqlalchemy import select
-        result = await db.execute(select(StudentProfile.class_id).where(StudentProfile.user_id == user_id))
+        result = await db.execute(select(Student.class_id).where(Student.id == user_id))
         student_class_id = result.scalar_one_or_none()
         if student_class_id:
             class_id = student_class_id
