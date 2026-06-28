@@ -849,7 +849,7 @@ class AdminService:
                 "student_prn": prn,
                 "student_name": name,
                 "roll_number": roll_number,
-                "class_name": f"{semester} - {division}" if semester and division else None,
+                "class_name": f"{semester} - {division}" if division and str(division).lower() != "none" else str(semester) if semester else None,
                 "department_name": department_name,
                 "device_uuid": device.device_uuid,
                 "platform": device.platform,
