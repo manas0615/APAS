@@ -310,19 +310,33 @@ async def list_active_sessions(
 ):
     user_id, role = current_user
     
-    # If a student is requesting, they must only see sessions for their enrolled class
+    data = await AttendanceService.get_active_sessions(db=db)
+    
     if role == "STUDENT":
         from app.models.student import Student
+        from app.models.student_enrollment import StudentEnrollment
         from sqlalchemy import select
+        
+        # Get student's class
         result = await db.execute(select(Student.class_id).where(Student.id == user_id))
         student_class_id = result.scalar_one_or_none()
-        if student_class_id:
-            class_id = student_class_id
+        
+        # Get explicitly enrolled subjects
+        enr_result = await db.execute(
+            select(StudentEnrollment.subject_id)
+            .where(StudentEnrollment.student_id == user_id, StudentEnrollment.is_active == True)
+        )
+        enrolled_subject_ids = [str(row[0]) for row in enr_result.all()]
+        
+        # Filter sessions: must be for their class OR a subject they are enrolled in
+        filtered_data = []
+        for s in data:
+            s_class_id = str(s.get("class_id", ""))
+            s_subj_id = str(s.get("subject", {}).get("id", ""))
+            if (student_class_id and s_class_id == str(student_class_id)) or (s_subj_id in enrolled_subject_ids):
+                filtered_data.append(s)
+        data = filtered_data
 
-    data = await AttendanceService.get_active_sessions(
-        db=db,
-        class_id=class_id,
-    )
     return ActiveSessionsResponse(data=data)
 
 
