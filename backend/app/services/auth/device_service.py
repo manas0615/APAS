@@ -17,7 +17,7 @@ class DeviceService:
         device_uuid: str,
         platform: str,
     ) -> None:
-        # First, check if THIS specific device was ever revoked
+        # First, check the history of THIS specific device
         result = await db.execute(
             select(DeviceRegistry).where(
                 DeviceRegistry.student_id == student_id,
@@ -26,9 +26,12 @@ class DeviceService:
         )
         existing_devices = result.scalars().all()
         
-        # If this device is in the registry and it's marked inactive (revoked), ban it
-        for d in existing_devices:
-            if not d.is_active:
+        # If this exact device is currently in a revoked state (and hasn't been reinstated)
+        # We determine this by checking if ANY record is active. If there is an active record
+        # for this UUID, then it is NOT revoked. If all records for this UUID are revoked, then it is banned.
+        if existing_devices:
+            is_currently_active = any(d.is_active for d in existing_devices)
+            if not is_currently_active:
                 logger.warning("Attempted login with revoked device", extra={"student_id": str(student_id), "device_uuid": device_uuid[:8] + "..."})
                 raise DeviceRevokedError()
         
@@ -37,9 +40,10 @@ class DeviceService:
             select(DeviceRegistry).where(
                 DeviceRegistry.student_id == student_id,
                 DeviceRegistry.is_active == True,
-            )
+            ).order_by(DeviceRegistry.last_used_at.desc())
         )
-        active_device = result.scalar_one_or_none()
+        # Use .first() instead of .scalar_one_or_none() to prevent MultipleResultsFound crashes
+        active_device = result.scalars().first()
 
         if active_device is None:
             # If they have no active devices and this device is clean, register it
