@@ -1,7 +1,7 @@
 # ─── Python & Backend ──────────────────────────────────
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
 *.egg-info/
 dist/
 build/
@@ -14,29 +14,55 @@ backend/.venv/
 # ─── Node & Frontend (Next.js / React Native) ─────────
 node_modules/
 .next/
+admin-web/.next/
 out/
 .expo/
 *.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-admin-web/.next/
+pnpm-debug.log*
 
 # ─── Mobile (Android / iOS) ───────────────────────────
-mobile/android/.gradle
-mobile/android/app/build
-mobile/android/build
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/android/build/
 mobile/ios/build/
 mobile/ios/Pods/
+mobile/dist/
+mobile/web-build/
+crash.log
+crash_log.txt
 
-# ─── Environment ──────────────────────────────────────
+# ─── Environment & Secrets ────────────────────────────
 .env
 .env.*
 !.env.example
+!**/.env.example
 .env.local
+.env.development
 .env.development.local
 .env.test.local
+.env.production
 .env.production.local
+
+# ─── Local Databases, Backups & Volumes ───────────────
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+postgres_data/
+backups/**/*.sql.gz
+backups/logs/
+
+# ─── Lint Reports, Scratch & Temporary Artifacts ──────
+lint.json
+lint.txt
+lint_*.txt
+scratch/
+**/scratch/
 
 # ─── IDE ──────────────────────────────────────────────
 .vscode/
@@ -44,12 +70,11 @@ mobile/ios/Pods/
 *.swp
 *.swo
 
-# ─── Docker ───────────────────────────────────────────
-postgres_data/
-
-# ─── Testing ──────────────────────────────────────────
+# ─── Testing & Coverage ───────────────────────────────
 .pytest_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 .mypy_cache/
 
